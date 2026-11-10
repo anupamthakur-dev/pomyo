@@ -4,7 +4,7 @@ import "./index.css";
 import './core/bootstrap.ts';
 import './store/store-sync.ts';
 import App from "./App.tsx";
-
+// before monorepo migration
 import { TomatoProvider } from "./context/tomatoProvider.tsx";
 
 import ModalProvider from "./context/modalProvider.tsx";
