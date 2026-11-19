@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@import "@pomyo/design-tokens/index.css";
+@import "@pomyo/design-tokens/tailwind.css";
+
+@source "../../../packages/ui/src";
+
+body {
+  background: var(--pomyo-background);
+  color: var(--pomyo-foreground);
+  font-family: var(--pomyo-font-body);
+}

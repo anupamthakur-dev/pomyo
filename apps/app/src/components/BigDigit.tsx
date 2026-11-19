@@ -62,7 +62,7 @@ function BigDigit() {
   }, [subscribe]);
 
   return (
-    <div id="bigDigit" className="bigDigit teko-700">
+    <div id="bigDigit" className="bigDigit timer-digits">
       <span>{formatTimerValue(timer.min, defaultTime.min)}</span>
       <span>{formatTimerValue(timer.sec, defaultTime.sec)}</span>
     </div>

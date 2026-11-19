@@ -5,7 +5,8 @@
   top: 0%;
   left: 50%;
   transform: translateX(-50%) translateY(-4%);
-  font-size: 16rem;
+  /* font-family: var(--pomyo-font-timer);
+  font-size: 16rem; */
   opacity: 0.5;
   padding: 1rem;
   color: var(--orange);
@@ -16,6 +17,14 @@ text-align: center;
   flex-direction: column;
  
 
+}
+.timer-digits {
+  font-family: var(--pomyo-font-timer);
+  font-size: var(--pomyo-text-timer);
+  font-weight: var(--pomyo-weight-bold);
+  line-height: var(--pomyo-leading-timer);
+  letter-spacing: var(--pomyo-tracking-timer);
+  font-variant-numeric: tabular-nums;
 }
 
 @media screen and (min-width: 1024px) {

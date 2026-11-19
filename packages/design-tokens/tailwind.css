@@ -1,0 +1,76 @@
+@theme inline {
+  /* Colors */
+  --color-background: var(--pomyo-background);
+  --color-surface: var(--pomyo-surface);
+  --color-surface-muted: var(--pomyo-surface-muted);
+
+  --color-foreground: var(--pomyo-foreground);
+  --color-foreground-muted: var(--pomyo-foreground-muted);
+
+  --color-primary: var(--pomyo-primary);
+  --color-primary-foreground: var(--pomyo-primary-foreground);
+
+  --color-accent: var(--pomyo-accent);
+  --color-accent-foreground: var(--pomyo-accent-foreground);
+
+  --color-border: var(--pomyo-border);
+  --color-link: var(--pomyo-link);
+  --color-focus-ring: var(--pomyo-focus-ring);
+
+    /* Font families */
+  --font-display: var(--pomyo-font-display);
+  --font-body: var(--pomyo-font-body);
+  --font-timer: var(--pomyo-font-timer);
+
+  /* Font sizes */
+  --text-caption: var(--pomyo-text-caption);
+  --text-label: var(--pomyo-text-label);
+  --text-body: var(--pomyo-text-body);
+  --text-body-lg: var(--pomyo-text-body-lg);
+  --text-heading: var(--pomyo-text-heading);
+  --text-title: var(--pomyo-text-title);
+  --text-hero: var(--pomyo-text-hero);
+  --text-timer: var(--pomyo-text-timer);
+
+  /* Font weights */
+  --font-weight-regular: var(--pomyo-weight-regular);
+  --font-weight-medium: var(--pomyo-weight-medium);
+  --font-weight-semibold: var(--pomyo-weight-semibold);
+  --font-weight-bold: var(--pomyo-weight-bold);
+
+  /* Line heights */
+  --leading-timer: var(--pomyo-leading-timer);
+  --leading-display: var(--pomyo-leading-display);
+  --leading-heading: var(--pomyo-leading-heading);
+  --leading-label: var(--pomyo-leading-label);
+  --leading-body: var(--pomyo-leading-body);
+
+  /* Letter spacing */
+  --tracking-display: var(--pomyo-tracking-display);
+  --tracking-heading: var(--pomyo-tracking-heading);
+  --tracking-timer: var(--pomyo-tracking-timer);
+
+  /* Border radii */
+  --radius-xs: var(--pomyo-radius-xs);
+  --radius-sm: var(--pomyo-radius-sm);
+  --radius-md: var(--pomyo-radius-md);
+  --radius-lg: var(--pomyo-radius-lg);
+  --radius-xl: var(--pomyo-radius-xl);
+  --radius-2xl: var(--pomyo-radius-2xl);
+  --radius-3xl: var(--pomyo-radius-3xl);
+
+  --radius-button: var(--pomyo-radius-button);
+  --radius-card: var(--pomyo-radius-card);
+  --radius-panel: var(--pomyo-radius-panel);
+  --radius-dialog: var(--pomyo-radius-dialog);
+  --radius-pill: var(--pomyo-radius-pill);
+  --radius-full: var(--pomyo-radius-full);
+  --radius-input: var(--pomyo-radius-input);
+
+  --color-success: var(--pomyo-success);
+  --color-success-foreground: var(--pomyo-success-foreground);
+  --color-warning: var(--pomyo-warning);
+  --color-warning-foreground: var(--pomyo-warning-foreground);
+  --color-destructive: var(--pomyo-destructive);
+  --color-destructive-foreground: var(--pomyo-destructive-foreground);
+}

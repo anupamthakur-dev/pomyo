@@ -1,0 +1,13 @@
+{
+  "name": "@pomyo/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+  "./index.css": "./index.css",
+  "./tailwind.css": "./tailwind.css",
+  "./colors.css": "./colors.css",
+  "./typography.css": "./typography.css",
+  "./radius.css": "./radius.css",
+  "./spacing.css": "./spacing.css"
+}
+}

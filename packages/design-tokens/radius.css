@@ -1,0 +1,23 @@
+:root {
+  /* Primitive radius scale */
+  --pomyo-radius-none: 0px;
+  --pomyo-radius-xs: 4px;
+  --pomyo-radius-sm: 8px;
+  --pomyo-radius-md: 12px;
+  --pomyo-radius-lg: 16px;
+  --pomyo-radius-xl: 24px;
+  --pomyo-radius-2xl: 32px;
+  --pomyo-radius-3xl: 40px;
+  --pomyo-radius-full: 9999px;
+
+  /* Semantic radius tokens */
+  --pomyo-radius-button: var(--pomyo-radius-md);
+  --pomyo-radius-input: var(--pomyo-radius-md);
+  --pomyo-radius-card: var(--pomyo-radius-lg);
+  --pomyo-radius-panel: var(--pomyo-radius-xl);
+  --pomyo-radius-dialog: var(--pomyo-radius-xl);
+  --pomyo-radius-tooltip: var(--pomyo-radius-sm);
+  --pomyo-radius-popover: var(--pomyo-radius-lg);
+  --pomyo-radius-badge: var(--pomyo-radius-full);
+  --pomyo-radius-pill: var(--pomyo-radius-full);
+}

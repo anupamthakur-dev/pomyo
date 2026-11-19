@@ -1,0 +1,102 @@
+/* Pomyo color tokens. Components should consume the semantic roles. */
+:root {
+  /* Brand palette */
+  --pomyo-tomato: #ff603e;
+  --pomyo-tomato-deep: #b83a22;
+  --pomyo-lime: #d6ff75;
+
+  /* Warm neutral palette */
+  --pomyo-paper: #f7f5f0;
+  --pomyo-white: #ffffff;
+  --pomyo-stone: #eeebe3;
+  --pomyo-ink: #171717;
+  --pomyo-ink-muted: #625e57;
+  --pomyo-line: #ded9ce;
+
+  /* Surfaces and content */
+  --pomyo-background: var(--pomyo-paper);
+  --pomyo-surface: var(--pomyo-white);
+  --pomyo-surface-muted: var(--pomyo-stone);
+  --pomyo-surface-hover: #e8e4da;
+  --pomyo-foreground: var(--pomyo-ink);
+  --pomyo-foreground-muted: var(--pomyo-ink-muted);
+  --pomyo-border: var(--pomyo-line);
+  --pomyo-border-control: #847c70;
+  --pomyo-overlay: rgb(23 23 23 / 48%);
+
+  /* Buttons, links and keyboard focus */
+  --pomyo-primary: var(--pomyo-tomato);
+  --pomyo-primary-hover: #f25433;
+  --pomyo-primary-pressed: #e94b2c;
+  --pomyo-primary-foreground: var(--pomyo-ink);
+  --pomyo-accent: var(--pomyo-lime);
+  --pomyo-accent-foreground: var(--pomyo-ink);
+  --pomyo-link: var(--pomyo-tomato-deep);
+  --pomyo-link-hover: #902b19;
+  --pomyo-focus-ring: var(--pomyo-tomato-deep);
+  --pomyo-disabled: #e9e5dc;
+  --pomyo-disabled-foreground: var(--pomyo-ink-muted);
+
+  /* Feedback pairs for notices, validation and completion */
+  --pomyo-success: #e6f3e8;
+  --pomyo-success-foreground: #21623b;
+  --pomyo-warning: #fff1cf;
+  --pomyo-warning-foreground: #784900;
+  --pomyo-destructive: #fce7e7;
+  --pomyo-destructive-foreground: #a02431;
+  --pomyo-info: #e5eefc;
+  --pomyo-info-foreground: #224f89;
+
+  /* Timer mode pairs for labels and selected states */
+  --pomyo-mode-focus: #ffe3da;
+  --pomyo-mode-focus-foreground: #852b1b;
+  --pomyo-mode-short-break: #e8f5cd;
+  --pomyo-mode-short-break-foreground: #3d561a;
+  --pomyo-mode-long-break: #eee8f7;
+  --pomyo-mode-long-break-foreground: #584276;
+
+  color-scheme: light;
+}
+
+/* Apply data-theme="dark" to the document's <html> element. */
+:root[data-theme="dark"] {
+  --pomyo-background: #181614;
+  --pomyo-surface: #23201d;
+  --pomyo-surface-muted: #2d2924;
+  --pomyo-surface-hover: #38322b;
+  --pomyo-foreground: #f7f5f0;
+  --pomyo-foreground-muted: #c5bcb0;
+  --pomyo-border: #443d35;
+  --pomyo-border-control: #8b8073;
+  --pomyo-overlay: rgb(0 0 0 / 64%);
+
+  --pomyo-primary: var(--pomyo-tomato);
+  --pomyo-primary-hover: #ff795d;
+  --pomyo-primary-pressed: #f25433;
+  --pomyo-primary-foreground: var(--pomyo-ink);
+  --pomyo-accent: var(--pomyo-lime);
+  --pomyo-accent-foreground: var(--pomyo-ink);
+  --pomyo-link: #ff907a;
+  --pomyo-link-hover: #ffb3a3;
+  --pomyo-focus-ring: #ff907a;
+  --pomyo-disabled: #38322b;
+  --pomyo-disabled-foreground: #c5bcb0;
+
+  --pomyo-success: #21392b;
+  --pomyo-success-foreground: #a9e3b9;
+  --pomyo-warning: #433317;
+  --pomyo-warning-foreground: #f5d084;
+  --pomyo-danger: #46272b;
+  --pomyo-danger-foreground: #ffb5bf;
+  --pomyo-info: #26354c;
+  --pomyo-info-foreground: #b9d5ff;
+
+  --pomyo-mode-focus: #4a2923;
+  --pomyo-mode-focus-foreground: #ffbaaa;
+  --pomyo-mode-short-break: #303b21;
+  --pomyo-mode-short-break-foreground: #d6eea8;
+  --pomyo-mode-long-break: #392e48;
+  --pomyo-mode-long-break-foreground: #e0cef6;
+
+  color-scheme: dark;
+}

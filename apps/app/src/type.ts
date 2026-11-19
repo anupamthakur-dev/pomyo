@@ -1,14 +1,13 @@
-import * as LucideIcons from "lucide-react";
 
 export type MODE = "focus" | "short-break" | "long-break";
 export type UUIDTypes = string;
 export type TimerStatus = "idle" | "ticking" | "paused" | "completed";
 export type Listener = (...args: any[]) => void;
 export type Unsubscribe = () => void;
-export type THEME = "light" | "dark";
+export type THEME = "light" | "dark" | "system";
 export type PomoEvents = "tick" | "complete" | "status" | "init";
 export type InitialTimer = { mode: MODE; duration: number };
-export type IconName = keyof typeof LucideIcons;
+
 export type SessionIntent = { type: "free" } | { type: "task"; taskId: string };
 
 export type BootKey = "engine" | "model" | "settings" | "worker" | "sounds";

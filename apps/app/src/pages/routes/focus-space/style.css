@@ -1,0 +1,38 @@
+/* Keep the selected mode visible in browsers without scoped anchors. */
+.mode-switcher__option > input:checked + .mode-switcher__label {
+  background-color: var(--color-surface);
+  
+}
+
+.mode-switcher__pill {
+  display: none;
+}
+
+@supports (anchor-scope: --active-mode) and (left: anchor(left)) {
+  .mode-switcher {
+    anchor-scope: --active-mode;
+  }
+
+  .mode-switcher__option:has(> input:checked) {
+    anchor-name: --active-mode;
+  }
+
+  .mode-switcher__option > input:checked + .mode-switcher__label {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .mode-switcher:has(input:checked) > .mode-switcher__pill {
+    display: block;
+    position-anchor: --active-mode;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mode-switcher__pill {
+      transition:
+        left 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  }
+}

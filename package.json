@@ -1,10 +1,13 @@
-
 {
   "name": "pomyo-monorepo",
   "private": true,
   "scripts": {
-    "dev": "pnpm --filter @pomyo/app dev",
-    "build": "pnpm --filter @pomyo/app build",
-    "preview": "pnpm --filter @pomyo/app preview"
+    "dev": "pnpm --parallel --filter @pomyo/app --filter @pomyo/web dev",
+    "dev:app": "pnpm --filter @pomyo/app dev",
+    "dev:web": "pnpm --filter @pomyo/web dev",
+    "build": "pnpm -r --filter './apps/*' build"
+  },
+  "devDependencies": {
+    "supabase": "^3.1.0"
   }
 }

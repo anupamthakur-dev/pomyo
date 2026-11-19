@@ -1,0 +1,32 @@
+:root {
+  /* Font roles */
+  --pomyo-font-display: "Space Grotesk Variable", system-ui, sans-serif;
+  --pomyo-font-body: "DM Sans Variable", system-ui, sans-serif;
+  --pomyo-font-timer: var(--pomyo-font-display);
+
+  /* Type scale */
+  --pomyo-text-caption: 0.75rem;
+  --pomyo-text-label: 0.875rem;
+  --pomyo-text-body: 1rem;
+  --pomyo-text-body-lg: 1.125rem;
+  --pomyo-text-heading: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --pomyo-text-title: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --pomyo-text-hero: clamp(2.5rem, 1.75rem + 4vw, 5rem);
+  --pomyo-text-timer: clamp(6rem, 2.94rem + 12.55vw, 18rem);
+
+  /* Weight, line height and tracking */
+  --pomyo-weight-regular: 400;
+  --pomyo-weight-medium: 500;
+  --pomyo-weight-semibold: 600;
+  --pomyo-weight-bold: 700;
+
+  --pomyo-leading-timer: 1;
+  --pomyo-leading-display: 1.05;
+  --pomyo-leading-heading: 1.2;
+  --pomyo-leading-label: 1.4;
+  --pomyo-leading-body: 1.55;
+
+  --pomyo-tracking-display: -0.04em;
+  --pomyo-tracking-heading: -0.025em;
+  --pomyo-tracking-timer: -0.035em;
+}
