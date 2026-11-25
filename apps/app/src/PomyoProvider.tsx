@@ -1,6 +1,14 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { connectPomyo } from "./connectPomyo";
 import { useTimerClient } from "./features/timer";
+import { TodoCompletionToast } from "./features/todos/components/TodoCompletionToast";
 
 type Services = ReturnType<typeof connectPomyo>;
 const Context = createContext<Services | null>(null);
@@ -15,9 +23,15 @@ export function PomyoProvider({ children }: { children: ReactNode }) {
   }, [timer]);
   const snapshot = useSyncExternalStore(timer.subscribe, timer.getSnapshot);
   if (!services || snapshot.connection === "connecting") return null;
-  if (snapshot.connection === "failed") return <p role="alert">{snapshot.error}</p>;
+  if (snapshot.connection === "failed")
+    return <p role="alert">{snapshot.error}</p>;
   if ((snapshot.pomodoro.revision ?? -1) < 0) return null;
-  return <Context.Provider value={services}>{children}</Context.Provider>;
+  return (
+    <Context.Provider value={services}>
+      {children}
+      <TodoCompletionToast />
+    </Context.Provider>
+  );
 }
 
 export function usePomyo() {

@@ -1,59 +1,126 @@
-// // models/tomato/TomatoModel.tsx
-// import { useEffect } from "react";
-// import { a, useSpring } from "@react-spring/three";
+import { memo, useEffect, useLayoutEffect, useRef } from "react";
+import { useSpring } from "@react-spring/three";
+import { useThree } from "@react-three/fiber";
+import { Box3, Group, Vector3 } from "three";
+import type { TimerModelProps } from "../../FocusModel";
+import { useTomatoStore } from "../../../../store/tomato.store";
+import { INITIAL_Y, SEPERATE_Y } from "../../../../uitls/defaultVal";
+import { secondsToRadians } from "../../../../uitls/helper";
 
-// // Adjust these paths to your existing Pomyo files.
-// import { useSettingsStore } from "@/store/settings.store";
-// import { useTomatoStore } from "@/store/tomato.store";
-// import { INITIAL_Y } from "@/uitls/defaultVal";
+function Tomato({ remainingSeconds,openPomyoDial }: TimerModelProps) {
+  const model = useTomatoStore(state => state.model);
+  const base = model?.tomato_bottom;
+  const dial = model?.tomato_top;
 
-// export default function TomatoModel() {
-//   const model = useTomatoStore((state) => state.model);
-//   const animationController = useTomatoStore(
-//     (state) => state.animationController,
-//   );
-//   const attachModelPlugin = useTomatoStore((state) => state.attachModelPlugin);
-//   const detachModelPlugin = useTomatoStore((state) => state.detachModelPlugin);
+  const rootRef = useRef<Group>(null);
+  const dialReady = useRef(false);
+  const latestSeconds = useRef(remainingSeconds);
+  const getScene = useThree(state => state.get);
 
-//   const [springs, api] = useSpring(() => ({
-//     positionY: INITIAL_Y,
-//     rotationZ: 0,
-//     config: { tension: 60, friction: 16 },
-//   }));
+  const [, api] = useSpring(() => ({
+    dropY: 0,
+    lidY: INITIAL_Y,
+    angle: 0,
+  }));
 
-//   useEffect(() => {
-//     if (!model || !animationController) return;
+  // Timer ticks during the entrance update the target without restarting it.
+  useLayoutEffect(() => {
+    latestSeconds.current = remainingSeconds;
+  }, [remainingSeconds]);
 
-//     const { focusTime } = useSettingsStore.getState().settings;
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || !base || !dial) return;
 
-//     animationController.setAnimationApi(api);
-//     animationController.introSeperateAndRotate(focusTime);
-//     attachModelPlugin();
+    let cancelled = false;
+    dialReady.current = false;
 
-//     return () => {
-//       animationController.setAnimationApi(null);
-//       animationController.isIntroDone = false;
-//       detachModelPlugin();
-//     };
-//   }, [
-//     model,
-//     animationController,
-//     api,
-//     attachModelPlugin,
-//     detachModelPlugin,
-//   ]);
+    // Measure the assembled tomato at its final position.
+    root.position.y = 0;
+    dial.position.y = INITIAL_Y;
+    dial.rotation.z = 0;
+    root.updateWorldMatrix(true, true);
 
-//   if (!model) return null;
+    const { camera, viewport, size, invalidate } = getScene();
+    const center = root.getWorldPosition(new Vector3());
+    const frame = viewport.getCurrentViewport(camera, center, size);
+    const bounds = new Box3().setFromObject(root);
+    const distanceBelowOrigin = Math.max(0, center.y - bounds.min.y);
+    const startY = frame.height / 2 + distanceBelowOrigin + frame.height * 0.15;
 
-//   return (
-//     <group>
-//       <primitive object={model.tomato_bottom} />
+    root.position.y = startY;
+    api.set({ dropY: startY, lidY: INITIAL_Y, angle: 0 });
+    invalidate();
 
-//       <a.primitive
-//         object={model.tomato_top}
-//         position-y={springs.positionY}
-//         rotation-z={springs.rotationZ}
-//       />
-//     </group>
-//   );
-// }
+    async function playEntrance() {
+      // SpringRef.start returns one promise per controller.
+      await Promise.all(api.start({
+        dropY: 0,
+        config: { mass: 1.2, tension: 165, friction: 14 },
+        onChange: ({ value }) => {
+          root!.position.y = value.dropY;
+          invalidate();
+        },
+      }));
+
+      if (cancelled) return;
+
+      await Promise.all(api.start({
+        lidY: SEPERATE_Y,
+        config: { mass: 1, tension: 180, friction: 24 },
+        onChange: ({ value }) => {
+          dial!.position.y = value.lidY;
+          invalidate();
+        },
+      }));
+
+      if (cancelled) return;
+
+      // From here, each tick can retarget the same rotation spring.
+      dialReady.current = true;
+      api.start({
+        angle: secondsToRadians(latestSeconds.current),
+        config: { tension: 170, friction: 26 },
+        onChange: ({ value }) => {
+          dial!.rotation.z = value.angle;
+          invalidate();
+        },
+      });
+    }
+
+    void playEntrance();
+
+    return () => {
+      cancelled = true;
+      dialReady.current = false;
+      api.stop(true);
+    };
+  }, [api, base, dial, getScene]);
+
+  useEffect(() => {
+    if (!dial || !dialReady.current) return;
+
+    const { invalidate } = getScene();
+
+    api.start({
+      angle: secondsToRadians(remainingSeconds),
+      config: { tension: 170, friction: 26 },
+      onChange: ({ value }) => {
+        dial.rotation.z = value.angle;
+        invalidate();
+      },
+    });
+  }, [api, dial, remainingSeconds, getScene]);
+
+  if (!base || !dial) return null;
+
+  return (
+    <group ref={rootRef} rotation-y={Math.PI / -2} rotation-x={Math.PI / 15} onClick={openPomyoDial}>
+      <primitive object={base} />
+      <primitive object={dial} />
+  
+    </group>
+  );
+}
+
+export default memo(Tomato);

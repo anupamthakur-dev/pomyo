@@ -25,18 +25,7 @@ rootEl.style.display = "block";
 
 createRoot(rootEl).render(
   <StrictMode>
-    {/* <ThemeProvider>
-      <TomatoProvider>
-        <ModalProvider>
-          <SettingsHydrationGate />
-        
-          <PomodoroAudioEffects />
-          <App />
-          <NotifyHost/>
-        </ModalProvider>
-      </TomatoProvider>
-    </ThemeProvider> */}
-    <AppProviders>
+        <AppProviders>
       <RouterProvider router={router}/>
     </AppProviders>
     

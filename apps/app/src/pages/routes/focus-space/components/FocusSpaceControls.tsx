@@ -13,10 +13,9 @@ export type FocusSpaceControlsProps = {
 export default function FocusSpaceControls({
   toggleProps,
 }: FocusSpaceControlsProps) {
-
   return (
     <div className="flex flex-col gap-12">
-      <FocusModeSwitcher/>
+      <FocusModeSwitcher />
       <TimerActions />
       <TodoIndicator toggleProps={toggleProps} />
     </div>

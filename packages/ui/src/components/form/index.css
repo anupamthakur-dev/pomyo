@@ -1,0 +1,43 @@
+.pomyo-radio {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  border: 1.5px solid var(--pomyo-border);
+  border-radius: 50%;
+  background: var(--pomyo-surface);
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.pomyo-radio::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--pomyo-primary);
+  transform: scale(0);
+  transition: transform 150ms ease;
+}
+
+.pomyo-radio:checked {
+  border-color: var(--pomyo-primary);
+}
+
+.pomyo-radio:checked::before {
+  transform: scale(1);
+}
+
+.pomyo-radio:focus-visible {
+  outline: 2px solid var(--pomyo-focus-ring);
+  outline-offset: 3px;
+}
+
+.pomyo-radio:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

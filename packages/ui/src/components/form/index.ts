@@ -1,3 +1,4 @@
+import "./index.css";
 export { Input } from "./input";
 export type { InputProps } from "./input";
 
@@ -22,3 +23,6 @@ export {
   SelectLabel,
   SelectSeparator,
 } from "./select";
+
+export {Radio} from "./radio";
+export type {RadioProps} from "./radio"

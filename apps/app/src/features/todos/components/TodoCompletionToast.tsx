@@ -1,0 +1,51 @@
+import { useEffect, useSyncExternalStore } from "react";
+import { toast } from "@pomyo/ui";
+import { usePomyo } from "../../../PomyoProvider";
+
+export function TodoCompletionToast() {
+  const { todos, history, chooseTodo } = usePomyo();
+  const items = useSyncExternalStore(todos.subscribe, todos.getSnapshot);
+
+  const pending = items.find(
+    todo => todo.done && todo.showTargetNotice && todo.targetReachedBy,
+  );
+
+  const { id, title, estimate, targetReachedBy } = pending ?? {};
+
+  useEffect(() => {
+    if (!id || !targetReachedBy || !estimate) return;
+
+    const todoId = id;
+    const sessionId = targetReachedBy;
+    const toastId = `todo-target-${sessionId}`;
+    const completed = history.forTodo(todoId).length;
+
+    function resolve(extend: boolean) {
+      try {
+        const changed = todos.resolveTargetNotice(todoId, sessionId, extend);
+
+        if (changed && extend) chooseTodo(todoId);
+      } catch {
+        toast.error("Couldn’t save your change. Try again from the todo list.");
+      }
+    }
+
+    toast.success("Session target reached", {
+      id: toastId,
+      description: `${title} · ${completed} of ${estimate} focus sessions complete`,
+      duration: 10_000,
+      action:
+        estimate < 99
+          ? { label: "Add 1 session", onClick: () => resolve(true) }
+          : undefined,
+      onDismiss: () => resolve(false),
+      onAutoClose: () => resolve(false),
+    });
+
+    return () => {
+      toast.dismiss(toastId);
+    };
+  }, [todos, history, chooseTodo, id, title, estimate, targetReachedBy]);
+
+  return null;
+}

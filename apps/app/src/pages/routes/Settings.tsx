@@ -39,6 +39,7 @@ export default function SettingsRoute() {
   const flow = edits.flow ?? saved.timer.flow;
   const dirty = Object.keys(edits).length > 0;
 
+
   function change(patch: Edits) {
     setEdits(previous => ({
       ...previous, ...patch,
@@ -80,7 +81,7 @@ export default function SettingsRoute() {
 
   return (
     <Section aria-labelledby="settings-title" className="py-8">
-      <Container className="max-w-2xl">
+      <Container >
         <Heading as="h1" id="settings-title">Settings</Heading>
         <form onSubmit={save} className="mt-8 space-y-8">
           <fieldset className="space-y-4">
@@ -160,6 +161,7 @@ export default function SettingsRoute() {
           <p role="status">{notice}</p>
           {error && <p role="alert">{error}</p>}
         </form>
+        
       </Container>
     </Section>
   );

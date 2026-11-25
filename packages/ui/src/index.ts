@@ -36,3 +36,4 @@ export * from "./components/layout";
 export * from "./components/anchor";
 export * from "./components/dropdown";
 export * from "./components/typography";
+export * from "./components/notification";

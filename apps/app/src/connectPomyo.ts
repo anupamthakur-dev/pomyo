@@ -1,11 +1,22 @@
 import { Settings } from "./features/settings";
 import { SessionSound } from "./features/sound";
 import { TimerClient } from "./features/timer";
-import { SessionHistory } from "./features/todos";
+import { SessionHistory, TodoCollection } from "./features/todos";
 
 export function connectPomyo(timer: TimerClient, storage: Storage) {
   const settings = new Settings(storage);
   const history = new SessionHistory(storage);
+  const todos = new TodoCollection(storage);
+  const onStorage = (event: StorageEvent) => {
+    if (
+      event.storageArea === storage &&
+      (!event.key ||
+        event.key.startsWith("pomyo.v2.todo.") ||
+        event.key.startsWith("pomyo.history."))
+    )
+      todos.reload();
+  };
+  window.addEventListener("storage", onStorage);
   const sound = new SessionSound();
   let sentTimer = "";
   const acknowledged = new Set<string>();
@@ -20,15 +31,38 @@ export function connectPomyo(timer: TimerClient, storage: Storage) {
     }
     const pending = state.pending ?? [];
     for (const id of acknowledged) {
-      if (!pending.some(event => event.sessionId === id)) acknowledged.delete(id);
+      if (!pending.some((event) => event.sessionId === id))
+        acknowledged.delete(id);
     }
     for (const event of pending) {
       if (acknowledged.has(event.sessionId)) continue;
       try {
         history.record(event);
-        timer.send({ type: "ack-history", id: event.sessionId });
-        acknowledged.add(event.sessionId);
-      } catch { break; } // Pending entries survive reload and retry on the next snapshot.
+
+let completedTodo = false;
+
+if (event.mode === "focus" && event.todoId) {
+  const completedSessions = history.forTodo(event.todoId).length;
+
+  completedTodo = todos.completeAtTarget(
+    event.todoId,
+    event.sessionId,
+    completedSessions,
+  );
+}
+
+todos.reload();
+
+timer.send({
+  type: "ack-history",
+  id: event.sessionId,
+  completedTodo,
+});
+
+acknowledged.add(event.sessionId);
+      } catch {
+        break;
+      } // Pending entries survive reload and retry on the next snapshot.
     }
   }
   const subscriptions = [
@@ -40,9 +74,17 @@ export function connectPomyo(timer: TimerClient, storage: Storage) {
     timer.onComplete(() => sound.play(settings.getSnapshot().sound)),
   ];
   synchronize();
-  return { settings, history, sound,
+  return {
+    settings,
+    history,
+    todos,
+    sound,
     chooseTodo: (id: string | null) => timer.send({ type: "choose-todo", id }),
     setOnce: (seconds: number) => timer.send({ type: "set-once", seconds }),
-    dispose() { subscriptions.forEach(stop => stop()); sound.close(); },
+    dispose() {
+      window.removeEventListener("storage", onStorage);
+      subscriptions.forEach((stop) => stop());
+      sound.close();
+    },
   };
 }

@@ -1,11 +1,51 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { GearSixIcon, TextAlignRightIcon } from "@phosphor-icons/react";
-import { NavAnchor, Separator } from "@pomyo/ui";
+import {
+  GearSixIcon,
+  TextAlignRightIcon,
+  TimerIcon,
+} from "@phosphor-icons/react";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  NavAnchor,
+} from "@pomyo/ui";
 import { NavLink } from "react-router";
-import {ThemeSegmentedControl, ThemeToggler} from "../ThemeToggler";
+import { ThemeSegmentedControl, ThemeToggler } from "../ThemeToggler";
 import { mainNavItems, utilityNavItems } from "./navbar-items";
+import FocuspaceNavlink from "./FocuspaceNavlink";
 
-export default function Navbar() {
+interface UtilityNavItemsProps {
+  content: React.ReactNode;
+}
+
+function UtilityNavItems({ content }: UtilityNavItemsProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Quick settings"
+        onFocus={(e) => {
+          opener.current = e.currentTarget;
+        }}
+        className="p-2"
+      >
+        <GearSixIcon size={22} />
+      </DropdownMenuTrigger>
+      {content}
+    </DropdownMenu>
+  );
+}
+
+export default function Navbar({
+  openPomyoDial,
+}: {
+  openPomyoDial?: () => void;
+}) {
   return (
     <header className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-8">
       <span className="text-lg font-semibold">Pomyo</span>
@@ -18,30 +58,56 @@ export default function Navbar() {
                 /
               </span>
             )}
-
-            <NavAnchor as={NavLink} to={to} end={to === "/"}>
-              {label}
-            </NavAnchor>
+            {to === "/" ? (
+              <FocuspaceNavlink href={to} label={label} />
+            ) : (
+              <NavAnchor as={NavLink} to={to} className="text-foreground-muted">
+                {label}
+              </NavAnchor>
+            )}
           </Fragment>
         ))}
       </nav>
 
       <div className="hidden items-center gap-2 md:flex">
         <ThemeToggler />
-        {utilityNavItems.map(({ to, label, Icon }) => (
-          <NavAnchor
-            key={to}
-            as={NavLink}
-            to={to}
-            icon={<Icon size={20} weight="fill" />}
-            className="w-full justify-start"
-          >
-            {label}
-          </NavAnchor>
-        ))}
+        <UtilityNavItems
+          content={
+            <DropdownMenuContent align="end" className="min-w-48">
+              <DropdownMenuItem onSelect={openPomyoDial} asChild>
+                <Button
+                  variant={"ghost"}
+                  leftIcon={<TimerIcon size={24} weight="bold" />}
+                  className="w-full justify-start font-normal "
+                >
+                  Set time…
+                </Button>
+              </DropdownMenuItem>
+              {utilityNavItems.map(({ type, to, label, Icon }) => {
+                if (type === "route") {
+                  return (
+                    <DropdownMenuItem asChild>
+                      <NavAnchor
+                      as={NavLink}
+                        to={to}
+                        iconPosition="start"
+                        icon={<Icon size={24} weight="bold" />}
+                        className="justify-start"
+                      >
+                        {label}
+                      </NavAnchor>
+                    </DropdownMenuItem>
+                  );
+                }
+              })}
+            </DropdownMenuContent>
+          }
+        />
       </div>
 
-      <MobileMenu />
+      <div className="flex items-center md:hidden">
+        <MobileMenu />
+      </div>
     </header>
   );
 }
@@ -77,55 +143,102 @@ function MobileMenu() {
   }, [isOpen]);
 
   return (
-    <div
-      ref={menuRef}
-      className="relative md:hidden"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && isOpen) {
-          event.stopPropagation();
-          setIsOpen(false);
-          triggerRef.current?.focus();
-        }
-      }}
-    >
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label="More options"
-        aria-expanded={isOpen}
-        aria-controls="mobile-options"
-        onClick={() => setIsOpen((open) => !open)}
-        className="flex size-11 items-center justify-center text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--pomyo-focus-ring)"
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Quick settings"
+        onFocus={(e) => {
+          opener.current = e.currentTarget;
+        }}
+        className="p-2"
       >
         <TextAlignRightIcon size={24} weight="bold" aria-hidden="true" />
-      </button>
+      </DropdownMenuTrigger>
 
-      <div
-        id="mobile-options"
-        hidden={!isOpen}
-        className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-panel border border-border bg-surface p-2 shadow-md space-y-2"
-      >
-        {utilityNavItems.map(({ to, label, Icon }) => (
-          <NavAnchor
-            key={to}
-            as={NavLink}
-            to={to}
-            icon={<Icon size={20} weight="fill" />}
-            className="w-full justify-start hover:bg-surface-muted rounded-lg p-2"
-            onClick={closeMenu}
+      <DropdownMenuContent align="end">
+        {/* Navigation */}
+        <DropdownMenuGroup>
+          {utilityNavItems.map(({ type, to, label, Icon }) => {
+            if (type !== "route") return null;
+
+            return (
+              <DropdownMenuItem key={to} asChild>
+                <NavAnchor
+                  href={to}
+                  iconPosition="start"
+                  icon={<Icon size={24} weight="bold" />}
+                  className="justify-start"
+                >
+                  {label}
+                </NavAnchor>
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuGroup>
+
+        <DropdownMenuSeparator />
+
+        {/* Theme */}
+        <DropdownMenuLabel>Theme</DropdownMenuLabel>
+
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            onSelect={(e) => e.preventDefault()}
+            className="data-highlighted:bg-transparent"
           >
-            {label}
-          </NavAnchor>
-        ))}
+            <ThemeSegmentedControl />
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+    // <div
+    //   ref={menuRef}
+    //   className="relative md:hidden"
+    //   onKeyDown={(event) => {
+    //     if (event.key === "Escape" && isOpen) {
+    //       event.stopPropagation();
+    //       setIsOpen(false);
+    //       triggerRef.current?.focus();
+    //     }
+    //   }}
+    // >
+    //   <button
+    //     ref={triggerRef}
+    //     type="button"
+    //     aria-label="More options"
+    //     aria-expanded={isOpen}
+    //     aria-controls="mobile-options"
+    //     onClick={() => setIsOpen((open) => !open)}
+    //     className="flex size-11 items-center justify-center text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--pomyo-focus-ring)"
+    //   >
+    //     <TextAlignRightIcon size={24} weight="bold" aria-hidden="true" />
+    //   </button>
 
-      
-  <div className="px-2">
-          <span className="text-xs text-foreground-muted">Theme</span>
-        <div className="mt-1 flex min-h-11 items-center justify-between gap-3">
-        <ThemeSegmentedControl/>
-        </div>
-        </div>
-      </div>
-    </div>
+    //   <div
+    //     id="mobile-options"
+    //     hidden={!isOpen}
+    //     className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-panel border border-border bg-surface p-2 shadow-md space-y-2"
+    //   >
+    //     {quickSettings ??
+    //       utilityNavItems.map(({ to, label, Icon }) => (
+    //         <NavAnchor
+    //           key={to}
+    //           as={NavLink}
+    //           to={to}
+    //           icon={<Icon size={20} weight="fill" />}
+    //           className="w-full justify-start hover:bg-surface-muted rounded-lg p-2"
+    //           onClick={closeMenu}
+    //         >
+    //           {label}
+    //         </NavAnchor>
+    //       ))}
+
+    //     <div className="px-2">
+    //       <span className="text-xs text-foreground-muted">Theme</span>
+    //       <div className="mt-1 flex min-h-11 items-center justify-between gap-3">
+    //         <ThemeSegmentedControl />
+    //       </div>
+    //     </div>
+    //   </div>
+    // </div>
   );
 }

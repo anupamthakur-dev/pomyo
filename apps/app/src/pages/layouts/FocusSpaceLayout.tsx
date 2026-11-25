@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
 type FocusSpaceLayoutProps = {
+  isPomyoDialOpen?:boolean;
   navbar: ReactNode;
   digits: ReactNode;
   canvas: ReactNode;
@@ -24,6 +25,7 @@ export function FocusSpaceLayout({
   canvas,
   controls,
   panel,
+  isPomyoDialOpen
 }: FocusSpaceLayoutProps) {
   const [isPanelOpen, setPanelOpen] = useState(false);
   const panelId = useId();
@@ -33,7 +35,7 @@ export function FocusSpaceLayout({
   const closePanel = () => setPanelOpen(false);
 
   return (
-    <main className="flex h-dvh flex-col overflow-hidden bg-surface">
+    <main className="flex h-dvh flex-col overflow-hidden bg-surface" data-pomyo-dial-open={isPomyoDialOpen}>
       <motion.section
         aria-label="Focus space"
         initial={false}
@@ -50,16 +52,16 @@ export function FocusSpaceLayout({
         className="relative isolate shrink-0 overflow-hidden bg-background"
       >
         <div inert={isPanelOpen} className="flex h-dvh flex-col">
-          <div className="relative z-30 shrink-0">{navbar}</div>
+          <div className="relative z-30 shrink-0" data-focus-chrome>{navbar}</div>
 
           <div className="relative min-h-0 flex-1">
-            <div className="pointer-events-none absolute inset-x-0 top-[7%] z-0 select-none sm:top-[4%]">
+            <div className="pointer-events-none absolute inset-x-0 top-[7%] z-0 select-none sm:top-[4%]" data-focus-chrome>
               {digits}
             </div>
 
-            <div className="absolute inset-0 z-10">{canvas}</div>
+            <div className="absolute inset-0 z-10  select-none">{canvas}</div>
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-[10%] z-20 flex justify-center px-4">
+            <div className="pointer-events-none absolute inset-x-0 bottom-[7%] z-20 flex justify-center px-4" data-focus-chrome>
               <div className="pointer-events-auto">
                 {controls({
                   toggleProps: {
@@ -88,7 +90,7 @@ export function FocusSpaceLayout({
         id={panelId}
         aria-labelledby={headingId}
         hidden={!isPanelOpen}
-        className="min-h-0 flex-1 overflow-y-auto bg-surface px-4 py-6"
+        className="min-h-0 flex-1 overflow-y-auto bg-surface p-4 "
       >
         {panel({ headingId, close: closePanel })}
       </section>

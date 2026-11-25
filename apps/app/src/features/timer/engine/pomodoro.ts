@@ -2,22 +2,35 @@ import { TimerRuntime } from "./timer-runtime";
 import type { Completion, TimerCommand } from "./types";
 import type { TimerCheckpoint } from "./checkpoint";
 
-export const durations = { focus: 1500, shortBreak: 300, longBreak: 900 } as const;
+export const durations = {
+  focus: 1500,
+  shortBreak: 300,
+  longBreak: 900,
+} as const;
 export type Phase = keyof typeof durations;
-export type TimerPreferences = { durations: Record<Phase, number>; flow: boolean };
+export type TimerPreferences = {
+  durations: Record<Phase, number>;
+  flow: boolean;
+};
 export function validSeconds(n: unknown): n is number {
   return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 86400;
 }
 export function validPrefs(p: unknown): p is TimerPreferences {
   const value = p as Partial<TimerPreferences> | null;
-  return !!value && typeof value.flow === "boolean" &&
-    Object.keys(durations).every(key => validSeconds(value.durations?.[key as Phase]));
+  return (
+    !!value &&
+    typeof value.flow === "boolean" &&
+    Object.keys(durations).every((key) =>
+      validSeconds(value.durations?.[key as Phase]),
+    )
+  );
 }
 export type PomodoroCommand =
   | { type: "preferences"; revision: number; prefs: TimerPreferences }
   | { type: "set-once"; seconds: number }
+  | { type: "end-todo-focus"; sessionId: string; todoId: string }
   | { type: "choose-todo"; id: string | null }
-  | { type: "ack-history"; id: string }
+  | { type: "ack-history"; id: string; completedTodo?: boolean }
   | { type: "select-phase"; phase: Phase }
   | { type: "set-flow"; enabled: boolean }
   | { type: "cancel-flow" };
@@ -50,16 +63,27 @@ export class PomodoroController {
     const timer = runtime.core.getSnapshot();
     const saved = checkpoint?.pomodoro;
     const fallback = timer.mode === "focus" ? "focus" : "shortBreak";
-    this.pending = Array.isArray(checkpoint?.pending) ? checkpoint.pending.filter(e => e && typeof e.sessionId === "string") : [];
+    this.pending = Array.isArray(checkpoint?.pending)
+      ? checkpoint.pending.filter((e) => e && typeof e.sessionId === "string")
+      : [];
     this.state = {
       revision: -1,
       override: validSeconds(saved?.override) ? saved.override : undefined,
       nextTodo: typeof saved?.nextTodo === "string" ? saved.nextTodo : null,
-      sessionTodo: typeof saved?.sessionTodo === "string" ? saved.sessionTodo : null,
-      phase: saved && isPhase(saved.phase) && (saved.phase === "focus") === (timer.mode === "focus")
-        ? saved.phase : fallback,
-      completedFocus: saved && Number.isSafeInteger(saved.completedFocus) && saved.completedFocus >= 0
-        ? saved.completedFocus : 0,
+      sessionTodo:
+        typeof saved?.sessionTodo === "string" ? saved.sessionTodo : null,
+      phase:
+        saved &&
+        isPhase(saved.phase) &&
+        (saved.phase === "focus") === (timer.mode === "focus")
+          ? saved.phase
+          : fallback,
+      completedFocus:
+        saved &&
+        Number.isSafeInteger(saved.completedFocus) &&
+        saved.completedFocus >= 0
+          ? saved.completedFocus
+          : 0,
       flow: saved?.flow === true,
       bufferSeconds: 0,
     };
@@ -68,8 +92,11 @@ export class PomodoroController {
 
   private configure(phase: Phase) {
     this.state.phase = phase;
-    this.runtime.dispatch({ type: "configure", mode: phase === "focus" ? "focus" : "break",
-      durationSeconds: this.state.override ?? this.lengths[phase] });
+    this.runtime.dispatch({
+      type: "configure",
+      mode: phase === "focus" ? "focus" : "break",
+      durationSeconds: this.state.override ?? this.lengths[phase],
+    });
   }
 
   private cancel() {
@@ -79,15 +106,21 @@ export class PomodoroController {
 
   complete(event: Completion) {
     const timer = this.runtime.core.getSnapshot();
-    if (timer.sessionId !== event.sessionId || timer.status !== "completed") return;
+    if (timer.sessionId !== event.sessionId || timer.status !== "completed")
+      return;
     event.phase = this.state.phase;
-    event.todoId = event.mode === "focus" ? this.state.sessionTodo ?? null : null;
+    event.todoId =
+      event.mode === "focus" ? (this.state.sessionTodo ?? null) : null;
     this.pending.push({ ...event });
     this.state.sessionTodo = null;
     this.state.override = undefined;
     if (event.mode === "focus") this.state.completedFocus++;
-    const next = event.mode === "break" ? "focus"
-      : this.state.completedFocus % 4 === 0 ? "longBreak" : "shortBreak";
+    const next =
+      event.mode === "break"
+        ? "focus"
+        : this.state.completedFocus % 4 === 0
+          ? "longBreak"
+          : "shortBreak";
     this.configure(next);
     if (this.state.flow && !event.recovered) {
       this.deadline = performance.now() + 5000;
@@ -116,7 +149,11 @@ export class PomodoroController {
     const status = this.runtime.core.getSnapshot().status;
     switch (command.type) {
       case "preferences":
-        if (!validPrefs(command.prefs) || command.revision <= (this.state.revision ?? -1)) return null;
+        if (
+          !validPrefs(command.prefs) ||
+          command.revision <= (this.state.revision ?? -1)
+        )
+          return null;
         this.lengths = { ...command.prefs.durations };
         this.state.revision = command.revision;
         this.state.flow = command.prefs.flow;
@@ -129,16 +166,50 @@ export class PomodoroController {
           this.configure(this.state.phase);
         }
         return null;
+      case "end-todo-focus": {
+        const snapshot = this.runtime.core.getSnapshot();
+        if (
+          snapshot.sessionId !== command.sessionId ||
+          snapshot.mode !== "focus" ||
+          this.state.sessionTodo !== command.todoId ||
+          (status !== "running" && status !== "paused")
+        )
+          return null;
+        if (status === "running") {
+          const completion = this.runtime.tick();
+          if (completion) return completion;
+          if (this.runtime.core.getSnapshot().status !== "running") return null;
+        }
+        if (this.state.nextTodo === command.todoId) this.state.nextTodo = null;
+        return this.command({ type: "reset" });
+      }
       case "choose-todo":
         this.state.nextTodo = command.id;
         return null;
-      case "ack-history":
-        this.pending = this.pending.filter(e => e.sessionId !== command.id);
+      case "ack-history": {
+        const completedEvent = this.pending.find(
+          (event) => event.sessionId === command.id,
+        );
+
+        if (
+          command.completedTodo &&
+          completedEvent?.todoId &&
+          this.state.nextTodo === completedEvent.todoId
+        ) {
+          this.state.nextTodo = null;
+        }
+
+        this.pending = this.pending.filter(
+          (event) => event.sessionId !== command.id,
+        );
+
         return null;
+      }
       case "start":
         if (status === "idle") {
           this.cancel();
-          this.state.sessionTodo = this.state.phase === "focus" ? this.state.nextTodo : null;
+          this.state.sessionTodo =
+            this.state.phase === "focus" ? this.state.nextTodo : null;
           this.state.override = undefined;
         }
         return this.runtime.dispatch(command);
@@ -166,7 +237,8 @@ export class PomodoroController {
         if (command.type !== "sync") this.cancel();
         if (command.type === "configure") {
           if (command.mode === "focus") this.state.phase = "focus";
-          else if (this.state.phase === "focus") this.state.phase = "shortBreak";
+          else if (this.state.phase === "focus")
+            this.state.phase = "shortBreak";
         }
         return this.runtime.dispatch(command);
     }

@@ -16,29 +16,29 @@ function AnalyticsPage(){
 }
 
 
-
-
 export const router = createBrowserRouter([
   {
     Component: AppLayout,
     children: [
       { index: true, Component: FocusSpacePage },
       {
-        path: "workspace",
-        Component: WorkspaceLayout,
+        Component: Layout, // Common nav/layout
         children: [
-          { index: true, Component: OverviewPage },
-          { path: "todos", Component: TodosPage },
-          { path: "analytics", Component: AnalyticsPage },
+          {
+            path: "workspace",
+            Component: WorkspaceLayout, // Workspace-specific layout
+            children: [
+              { index: true, Component: OverviewPage },
+              { path: "todos", Component: TodosPage },
+              { path: "analytics", Component: AnalyticsPage },
+            ],
+          },
+          {
+            path: "settings",
+            children: [{ index: true, Component: SettingsRoute }],
+          },
         ],
       },
-      {
-        path:"settings",
-        Component: Layout,
-        children:[{
-          index:true,Component:SettingsRoute
-        }]
-      }
     ],
   },
 ]);

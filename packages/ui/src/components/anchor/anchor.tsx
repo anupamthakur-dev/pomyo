@@ -40,8 +40,6 @@ export function NavAnchor<T extends ElementType = "a">({
       className={cn(
         "inline-flex min-h-11 items-center justify-center gap-2",
         "whitespace-nowrap text-sm font-medium no-underline transition-colors",
-        "text-foreground-muted",
-        "hover:text-foreground",
         "aria-[current=page]:text-foreground",
         icon && children == null && "min-w-11",
         focusClasses,

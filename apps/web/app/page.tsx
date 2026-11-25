@@ -19,7 +19,7 @@ import {
   Progress,
   Separator,
 } from "@pomyo/ui";
-import { Play, Pause, ArrowRight, Settings, Clock3, Settings2 } from "lucide-react";
+
 
 
 import { useState, type FormEvent } from "react";
@@ -101,34 +101,7 @@ export function TaskTabs() {
 }
 
 
-export function ButtonDemo() {
-  return (
-    <div className="flex flex-wrap items-center gap-4 p-8">
-      <Button leftIcon={<Play size={18} />}>
-        Start Focus
-      </Button>
 
-      <Button variant="secondary" leftIcon={<Pause size={18} />}>
-        Pause
-      </Button>
-
-      <Button variant="outline" rightIcon={<ArrowRight size={18} />}>
-        Explore Features
-      </Button>
-
-      <Button variant="ghost" size="icon" aria-label="Settings">
-        <Settings size={20} />
-      </Button>
-
-      <Button loading>
-        Saving
-      </Button>
-      <Button variant={"secondary"} disabled>
-        Disabled
-      </Button>
-    </div>
-  );
-}
 
 
 
@@ -264,8 +237,7 @@ export function OverlayDemo() {
           <PopoverTrigger asChild>
             <Button
               variant="outline"
-              leftIcon={<Clock3 size={18} />}
-              rightIcon={<Settings2 size={16} />}
+              
             >
               {duration} minutes
             </Button>
@@ -308,7 +280,7 @@ export function OverlayDemo() {
               size="icon"
               aria-label="Pause timer"
             >
-              <Pause size={18} />
+           tip
             </Button>
           </TooltipTrigger>
 
@@ -325,7 +297,7 @@ export default function Home() {
   return (
     <div className="flex flex-col flex-1 items-center justify-center font-sans ">
       <BadgeDemo/>
-    <ButtonDemo/>
+
     <TaskPreview/>
     <CreateTaskDialog/>
     <OverlayDemo/>

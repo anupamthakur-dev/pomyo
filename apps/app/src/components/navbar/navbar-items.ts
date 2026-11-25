@@ -16,9 +16,10 @@ export const mainNavItems = [
 ] as const;
 
 export const utilityNavItems = [
-  {
+  { type:"route",
     to: "/settings",
     label: "Settings",
     Icon: GearSixIcon,
   },
+  
 ] as const;

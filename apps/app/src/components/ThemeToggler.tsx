@@ -101,7 +101,7 @@ export function ThemeSegmentedControl() {
     <div
       role="group"
       aria-label="Appearance"
-      className="inline-flex items-center gap-1 rounded-button border border-border p-1"
+      className="w-full inline-flex items-center gap-1 rounded-button border border-border p-1"
     >
       {Object.entries(themeOptions).map(([value, { label, Icon }])=> {
         const isSelected = theme === value;

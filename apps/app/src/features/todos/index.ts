@@ -17,13 +17,26 @@ export class SessionHistory {
     this.storage.setItem("pomyo.history." + session.sessionId, JSON.stringify(session));
   }
   forTodo(id: string): SessionRecord[] {
+    return this.focusRecords().filter(record => record.todoId === id);
+  }
+  countsByTodo(): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const record of this.focusRecords()) {
+      if (record.todoId) counts.set(record.todoId, (counts.get(record.todoId) ?? 0) + 1);
+    }
+    return counts;
+  }
+  private focusRecords(): SessionRecord[] {
     const records: SessionRecord[] = [];
     for (let i = 0; i < this.storage.length; i++) {
       const key = this.storage.key(i);
       if (!key?.startsWith("pomyo.history.")) continue;
-      const record = JSON.parse(this.storage.getItem(key)!);
-      if (record?.mode === "focus" && record.todoId === id) records.push(record);
+      try {
+        const record = JSON.parse(this.storage.getItem(key) ?? "null");
+        if (record?.mode === "focus" && typeof record.todoId === "string") records.push(record);
+      } catch { /* Keep valid history readable alongside damaged entries. */ }
     }
     return records;
   }
 }
+export { TodoCollection } from "./collection";
