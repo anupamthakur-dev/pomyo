@@ -19,6 +19,7 @@ import { NavLink } from "react-router";
 import { ThemeSegmentedControl, ThemeToggler } from "../ThemeToggler";
 import { mainNavItems, utilityNavItems } from "./navbar-items";
 import FocuspaceNavlink from "./FocuspaceNavlink";
+import { useAuth } from "../../features/auth";
 
 interface UtilityNavItemsProps {
   content: React.ReactNode;
@@ -71,6 +72,7 @@ export default function Navbar({
 
       <div className="hidden items-center gap-2 md:flex">
         <ThemeToggler />
+        <AuthNavControl />
         <UtilityNavItems
           content={
             <DropdownMenuContent align="end" className="min-w-48">
@@ -105,7 +107,8 @@ export default function Navbar({
         />
       </div>
 
-      <div className="flex items-center md:hidden">
+      <div className="flex items-center gap-2 md:hidden">
+        <AuthNavControl />
         <MobileMenu />
       </div>
     </header>
@@ -240,5 +243,43 @@ function MobileMenu() {
     //     </div>
     //   </div>
     // </div>
+  );
+}
+
+
+function AuthNavControl() {
+  const { user, isLoading, signOut } = useAuth();
+  const [error, setError] = useState("");
+
+  if (isLoading) return null;
+
+  if (!user) {
+    return (
+      <NavLink
+        to="/auth"
+        className="rounded-lg px-3 py-2 text-sm font-medium text-foreground-muted transition hover:bg-current/5 hover:text-foreground"
+      >
+        Sign in
+      </NavLink>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="hidden max-w-36 truncate text-xs text-foreground-muted lg:inline" title={user.email ?? "Signed in"}>
+        {user.email ?? "Account"}
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          setError("");
+          void signOut().catch(() => setError("Could not sign out. Try again."));
+        }}
+        className="rounded-lg px-3 py-2 text-sm font-medium text-foreground-muted transition hover:bg-current/5 hover:text-foreground"
+      >
+        Sign out
+      </button>
+      {error && <span role="alert" className="text-xs text-red-600">{error}</span>}
+    </div>
   );
 }

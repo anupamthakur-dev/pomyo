@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useOptimistic } from "react";
+import { forwardRef, useImperativeHandle} from "react";
 import { useTimer } from "../../timer";
 import TodoCard from "./TodoCard";
 import TodoEmpty from "./TodoEmpty";

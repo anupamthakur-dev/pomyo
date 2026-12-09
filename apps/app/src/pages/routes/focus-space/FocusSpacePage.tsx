@@ -4,9 +4,6 @@ import { FocusCanvas } from "../../../features/focus-scene";
 import { TimerDigits } from "./components/TimerDigit";
 import { FocusSpaceLayout } from "../../layouts/FocusSpaceLayout";
 import FocusSpaceControls from "./components/FocusSpaceControls";
-import {Button
-} from "@pomyo/ui";
-import { XIcon } from "@phosphor-icons/react";
 import { DurationEditor,usePomyoDial } from "../../../features/pomyo-dial";
 import TodoPanel from "./components/TodoPanel";
 import { AnimatePresence } from "motion/react";
@@ -25,7 +22,7 @@ export function FocusSpacePage() {
         controls={({ toggleProps }) => (
           <FocusSpaceControls toggleProps={toggleProps} />
         )}
-        panel={({ headingId, close }) => (<TodoPanel headingId={headingId} />)}
+        panel={({ headingId}) => (<TodoPanel headingId={headingId} />)}
       />
       <AnimatePresence>
         {draft && (

@@ -6,6 +6,9 @@ import SettingsRoute from "./routes/Settings";
 import Layout from "./routes/Layout";
 import {Overview,Todos,Analytics} from "./routes/workspace"
 import { History } from "./routes/workspace/pages/history/History";
+import { RequireAuth } from "../features/auth";
+import AuthPage from "./routes/auth/AuthPage";
+import AuthCallbackPage from "./routes/auth/AuthCallbackPage";
 
 
 export const router = createBrowserRouter([
@@ -13,17 +16,24 @@ export const router = createBrowserRouter([
     Component: AppLayout,
     children: [
       { index: true, Component: FocusSpacePage },
+      { path: "auth", Component: AuthPage },
+      { path: "auth/callback", Component: AuthCallbackPage },
       {
         Component: Layout, // Common nav/layout
         children: [
           {
-            path: "workspace",
-            Component: WorkspaceLayout, // Workspace-specific layout
+            Component: RequireAuth,
             children: [
-              { index: true, Component: Overview },
-              { path: "todos", Component: Todos },
-              { path: "analytics", Component: Analytics },
-              { path: "history", Component: History },
+              {
+                path: "workspace",
+                Component: WorkspaceLayout, // Workspace-specific layout
+                children: [
+                  { index: true, Component: Overview },
+                  { path: "todos", Component: Todos },
+                  { path: "analytics", Component: Analytics },
+                  { path: "history", Component: History },
+                ],
+              },
             ],
           },
           {

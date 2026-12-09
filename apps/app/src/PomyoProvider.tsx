@@ -10,7 +10,7 @@ import { connectPomyo } from "./connectPomyo";
 import { useTimerClient } from "./features/timer";
 import { createGuestSessionStorage } from "./features/storage/guest";
 import { TodoCompletionToast } from "./features/todos/components/TodoCompletionToast";
-import { openPomyoDatabase } from "./features/storage";
+
 
 type Services = ReturnType<typeof connectPomyo>;
 const Context = createContext<Services | null>(null);

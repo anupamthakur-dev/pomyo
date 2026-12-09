@@ -7,7 +7,7 @@ export function TodoCompletionToast() {
   const items = useSyncExternalStore(todos.subscribe, todos.getSnapshot);
 
   const pending = items.find(
-    todo => todo.done && todo.showTargetNotice && todo.targetReachedBy,
+    todo => todo.completion && todo.showTargetNotice && todo.targetReachedBy,
   );
 
   const { id, title, estimate, targetReachedBy } = pending ?? {};

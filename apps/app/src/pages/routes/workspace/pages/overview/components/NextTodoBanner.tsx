@@ -1,4 +1,4 @@
-import { Badge, Button, Card, CardContent, CardFooter, CardHeader, CardTitle } from "@pomyo/ui";
+import { Badge, Card, CardContent, CardHeader, CardTitle } from "@pomyo/ui";
 import { useTimer } from "../../../../../../features/timer"
 import { usePomyo } from "../../../../../../PomyoProvider";
 import { TodoFocusAction } from "../../../../../../features/todos/components/TodoFocusAction";

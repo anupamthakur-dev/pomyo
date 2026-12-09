@@ -8,7 +8,7 @@ export function groupByDate<
 >(
   items: readonly T[],
   dateField: K,
-  dateCompare: Date | null = null
+  // dateCompare?: Date | null = null
 ): Map<string, { items: T[] }> {
   const groupedByDate = new Map<string, { items: T[] }>();
 

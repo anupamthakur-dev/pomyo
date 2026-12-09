@@ -1,6 +1,5 @@
-import { Button, Card, CardContent, CardHeader, CardTitle, Section } from "@pomyo/ui";
+import { Section } from "@pomyo/ui";
 import { NextTodoBanner } from "./components/NextTodoBanner";
-import { TodoList } from "../../../../../features/todos/components/TodoList";
 import OpenTodos from "./components/OpenTodos";
 import History from "./components/History";
 import Header from "./components/Header";

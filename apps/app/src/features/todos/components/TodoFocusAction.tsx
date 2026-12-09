@@ -38,7 +38,7 @@ export function TodoFocusAction({ todo, close }: { todo: Todo; close?: () => voi
       </Popover>
     );
   }
-  if (todo.done) return null;
+  if (todo.completion) return null;
   const next = timer.mode === "break" || timer.status !== "idle";
   return (
     <Button type="button" variant="ghost" disabled={connection !== "ready"} onClick={() => {
