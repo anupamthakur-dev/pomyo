@@ -5,13 +5,15 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Popover,
-  PopoverAnchor,
-  PopoverContent,
 } from "@pomyo/ui";
 import {
   DotsThreeOutlineVerticalIcon,
@@ -20,7 +22,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import type { Todo } from "../collection";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { cn } from "../../../../../../packages/ui/src/lib/cn";
 import { TodoFocusAction } from "./TodoFocusAction";
 
@@ -43,7 +45,6 @@ export default function TodoCard({
   completedSessions,
   statusLabel,
   isCurrent,
-
   confirmingDelete,
   onDoneChange,
   onAddSession,
@@ -55,11 +56,13 @@ export default function TodoCard({
   const actionsButtonRef = useRef<HTMLButtonElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const openingDeleteRef = useRef(false);
+
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <Card className="flex-row flex-wrap items-center gap-x-3 gap-y-2 p-4">
       <Checkbox
-        checked={todo.done}
-        aria-label={`Mark ${todo.title} as ${todo.done ? "incomplete" : "complete"}`}
+        checked={!!todo.completion}
+        aria-label={`Mark ${todo.title} as ${todo.completion ? "incomplete" : "complete"}`}
         onCheckedChange={(checked) => onDoneChange(checked === true)}
       />
 
@@ -68,7 +71,7 @@ export default function TodoCard({
           title={todo.title}
           className={cn(
             "block w-full max-w-48 truncate sm:max-w-96",
-            todo.done && "text-foreground-muted line-through",
+            todo.completion && "text-foreground-muted line-through",
           )}
         >
           {todo.title}
@@ -88,14 +91,9 @@ export default function TodoCard({
       <CardFooter className="ml-auto flex items-center gap-1 p-0">
         <TodoFocusAction todo={todo} />
 
-        <Popover
-          open={confirmingDelete}
-          onOpenChange={(open) => {
-            if (!open) onCancelDelete();
-          }}
-        >
-          <DropdownMenu>
-            <PopoverAnchor asChild>
+    
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          
               <DropdownMenuTrigger asChild>
                 <Button
                   ref={actionsButtonRef}
@@ -110,7 +108,7 @@ export default function TodoCard({
                   />
                 </Button>
               </DropdownMenuTrigger>
-            </PopoverAnchor>
+        
 
             <DropdownMenuContent
               align="end"
@@ -126,39 +124,55 @@ export default function TodoCard({
                 Edit
               </DropdownMenuItem>
 
-              {todo.done && todo.targetReachedBy && todo.estimate < 99 && (
+              {todo.completion && todo.targetReachedBy && todo.estimate < 99 && (
                 <DropdownMenuItem onSelect={onAddSession}>
                   <RepeatOnceIcon aria-hidden="true" size={16} />
                   Add 1 session
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem disabled={isCurrent} onSelect={onDelete}>
+              <DropdownMenuItem
+                disabled={isCurrent}
+                onSelect={(event) => {
+                  event.preventDefault();
+                  setMenuOpen(false);
+                  onDelete();
+                }}
+              >
                 <TrashIcon aria-hidden="true" size={16} />
                 {isCurrent ? "Delete after session ends" : "Delete"}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <PopoverContent
-            align="end"
-            sideOffset={6}
-            aria-label={`Delete ${todo.title}?`}
-            className="w-64 p-4"
-            onOpenAutoFocus={(event) => {
-              event.preventDefault();
-              cancelButtonRef.current?.focus();
-            }}
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              actionsButtonRef.current?.focus();
-            }}
-          >
-            <p className="text-sm font-medium">Delete this todo?</p>
-            <p className="mt-1 break-words text-sm text-foreground-muted">
+          
+      </CardFooter>
+      <Dialog
+        open={confirmingDelete}
+        onOpenChange={(open) => {
+          if (!open) onCancelDelete();
+        }}
+      >
+        <DialogContent
+          aria-label={`Delete ${todo.title}?`}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            cancelButtonRef.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            actionsButtonRef.current?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Delete this todo?</DialogTitle>
+          </DialogHeader>
+         
+            <p className="mt-1 break-words text-body-lg text-foreground-muted">
               {todo.title}
             </p>
 
-            <div className="mt-4 flex justify-between gap-2">
+           <DialogFooter>
+  <div className="mt-4 flex justify-between gap-2">
               <Button
                 ref={cancelButtonRef}
                 type="button"
@@ -173,9 +187,10 @@ export default function TodoCard({
                 Delete todo
               </Button>
             </div>
-          </PopoverContent>
-        </Popover>
-      </CardFooter>
+        </DialogFooter>
+        </DialogContent>
+       
+      </Dialog>
 
       {/* {confirmingDelete && (
        

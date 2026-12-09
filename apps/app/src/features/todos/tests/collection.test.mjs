@@ -19,12 +19,20 @@ test("create, edit, complete, restore, reopen and delete", () => {
   todos.save("  Draw tomato  ", 2);
   const [first] = todos.getSnapshot();
   assert.equal(first.title, "Draw tomato");
+
   todos.save("Paint tomato", 3, first.id);
-  todos.setDone(first.id, true);
+  assert.equal(todos.completeManually(first.id), true);
+
   const restored = new TodoCollection(disk);
-  assert.deepEqual(restored.getSnapshot(), [{ ...first, title: "Paint tomato", estimate: 3, done: true }]);
-  restored.setDone(first.id, false);
-  assert.equal(restored.getSnapshot()[0].done, false);
+  assert.deepEqual(restored.getSnapshot(), [{
+    ...first,
+    title: "Paint tomato",
+    estimate: 3,
+    completion: { completedAt: restored.getSnapshot()[0].completion.completedAt, method: "manual" },
+  }]);
+
+  assert.equal(restored.reopen(first.id), true);
+  assert.equal(restored.getSnapshot()[0].completion, null);
   restored.remove(first.id);
   assert.deepEqual(restored.getSnapshot(), []);
 });

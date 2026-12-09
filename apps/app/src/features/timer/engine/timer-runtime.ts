@@ -32,14 +32,22 @@ export class TimerRuntime {
   }
 
   dispatch(command: TimerCommand): Completion | null {
-    const completion = this.tick();
-    const result = this.core.dispatch(command);
-    if (command.type !== "sync") {
-      this.revision++;
-      if (this.core.getSnapshot().status !== "recovery") this.recoveryPoint = null;
+  const completion = this.tick();
+  return completion ?? this.dispatchSettled(command);
+}
+
+dispatchSettled(command: TimerCommand): Completion | null {
+  const result = this.core.dispatch(command);
+
+  if (command.type !== "sync") {
+    this.revision++;
+    if (this.core.getSnapshot().status !== "recovery") {
+      this.recoveryPoint = null;
     }
-    return completion ?? result;
   }
+
+  return result;
+}
 
   checkpoint(): TimerCheckpoint {
     if (this.recoveryPoint && this.core.getSnapshot().status === "recovery") {

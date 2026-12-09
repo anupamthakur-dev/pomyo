@@ -28,6 +28,22 @@ export interface Completion {
   readonly durationMs: number;
 }
 
+export type SessionStatus = "completed" | "interrupted";
+export type InterruptionReason = "manual-reset" | "recovery-reset";
+
+export interface SessionRecord {
+  readonly sessionId: string;
+  readonly mode: TimerMode;
+  readonly phase: import("./pomodoro").Phase;
+  readonly status: SessionStatus;
+  readonly durationMs: number;
+  readonly elapsedMs: number;
+  readonly startedAt: number | null;
+  readonly completedAt: number;
+  readonly todoId?: string | null;
+  readonly interruptionReason?: InterruptionReason;
+  readonly recovered: boolean;
+}
 export type WorkerEvent =
   | { type: "ready" }
   | { type: "snapshot"; pomodoro?: import("./pomodoro").PomodoroState; snapshot: TimerSnapshot }

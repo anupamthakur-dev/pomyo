@@ -3,6 +3,7 @@
   --color-background: var(--pomyo-background);
   --color-surface: var(--pomyo-surface);
   --color-surface-muted: var(--pomyo-surface-muted);
+  --color-surface-hover: var(--pomyo-surface-hover);
 
   --color-foreground: var(--pomyo-foreground);
   --color-foreground-muted: var(--pomyo-foreground-muted);

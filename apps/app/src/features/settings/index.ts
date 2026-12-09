@@ -1,3 +1,5 @@
+import type { KeyValueStorage } from "../storage/guest/contracts";
+
 export interface Preferences {
   timer: { durations: { focus: number; shortBreak: number; longBreak: number }; flow: boolean };
   sound: { muted: boolean; volume: number; cue: "bell" | "soft" };
@@ -21,8 +23,10 @@ function validate(value: Preferences) {
 export class Settings {
   private listeners = new Set<() => void>();
   private value = structuredClone(defaults);
+  private storage: KeyValueStorage;
   revision = 0;
-  constructor(private storage: Storage) {
+  constructor(storage: KeyValueStorage) {
+    this.storage = storage;
     try {
       const saved = JSON.parse(storage.getItem("pomyo.preferences.v1") ?? "null");
       if (!saved) return;

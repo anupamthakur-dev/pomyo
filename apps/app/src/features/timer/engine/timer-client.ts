@@ -1,12 +1,13 @@
 import type { PomodoroState, PomodoroCommand } from "./pomodoro";
+import type { KeyValueStorage } from "../../storage/guest/contracts";
 import { isCheckpoint, type TimerCheckpoint } from "./checkpoint";
-import { INITIAL_SNAPSHOT, type Completion, type TimerCommand, type TimerSnapshot, type WorkerEvent } from "./types";
+import { INITIAL_SNAPSHOT, type Completion, type SessionRecord, type TimerCommand, type TimerSnapshot, type WorkerEvent } from "./types";
 
 export interface TimerClientSnapshot {
   readonly pomodoro: Readonly<PomodoroState>;
   readonly connection: "connecting" | "ready" | "failed" | "destroyed";
   readonly timer: TimerSnapshot;
-  readonly pending?: readonly Completion[];
+  readonly pending?: readonly SessionRecord[];
   readonly error: string | null;
 }
 
@@ -22,13 +23,15 @@ export class TimerClient {
   private completionListeners = new Set<(event: Completion) => void>();
 
   private storageKey: string;
+  private storage: KeyValueStorage;
   private cleanupLifecycle: () => void = () => {};
 
-  constructor(options: { storageKey?: string; serverTimeUrl?: string } = {}) {
+  constructor(options: { storage: KeyValueStorage; storageKey?: string; serverTimeUrl?: string }) {
+    this.storage = options.storage;
     this.storageKey = options.storageKey ?? "pomyo.timer.v2";
     let checkpoint: TimerCheckpoint | undefined;
     try {
-      const saved: unknown = JSON.parse(localStorage.getItem(this.storageKey) ?? "null");
+      const saved: unknown = JSON.parse(this.storage.getItem(this.storageKey) ?? "null");
       if (isCheckpoint(saved)) checkpoint = saved;
     } catch {
       // Start a new timer if storage is unavailable or invalid.
@@ -93,7 +96,7 @@ export class TimerClient {
     switch (data.type) {
       case "checkpoint":
         try {
-          localStorage.setItem(this.storageKey, JSON.stringify(data.checkpoint));
+          this.storage.setItem(this.storageKey, JSON.stringify(data.checkpoint));
           if (data.checkpoint.pending?.length || this.state.pending?.length) {
             this.publish({ ...this.state, pending: data.checkpoint.pending ?? [] });
           }

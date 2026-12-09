@@ -1,5 +1,5 @@
 import { TimerRuntime } from "./timer-runtime";
-import type { Completion, TimerCommand } from "./types";
+import type { Completion, SessionRecord, TimerCommand } from "./types";
 import type { TimerCheckpoint } from "./checkpoint";
 
 export const durations = {
@@ -44,6 +44,8 @@ export interface PomodoroState {
   completedFocus: number;
   flow: boolean;
   bufferSeconds: number;
+  sessionStartedAt?: number;
+  sessionRecovered?: boolean;
 }
 
 export function isPhase(value: unknown): value is Phase {
@@ -54,7 +56,7 @@ export class PomodoroController {
   private runtime: TimerRuntime;
   state: PomodoroState;
   private lengths: Record<Phase, number> = durations;
-  pending: Completion[] = [];
+  pending: SessionRecord[] = [];
   private deadline = 0;
   private wallDeadline = 0;
 
@@ -86,17 +88,30 @@ export class PomodoroController {
           : 0,
       flow: saved?.flow === true,
       bufferSeconds: 0,
+      sessionStartedAt: Number.isFinite(saved?.sessionStartedAt)
+        ? saved?.sessionStartedAt
+        : undefined,
+
+      sessionRecovered:
+        saved?.sessionRecovered === true || timer.status === "recovery",
     };
     if (!timer.durationMs) this.configure(this.state.phase);
   }
 
-  private configure(phase: Phase) {
+  private configure(phase: Phase, settled = false) {
     this.state.phase = phase;
-    this.runtime.dispatch({
-      type: "configure",
-      mode: phase === "focus" ? "focus" : "break",
+
+    const command = {
+      type: "configure" as const,
+      mode: phase === "focus" ? ("focus" as const) : ("break" as const),
       durationSeconds: this.state.override ?? this.lengths[phase],
-    });
+    };
+
+    if (settled) {
+      this.runtime.dispatchSettled(command);
+    } else {
+      this.runtime.dispatch(command);
+    }
   }
 
   private cancel() {
@@ -106,23 +121,46 @@ export class PomodoroController {
 
   complete(event: Completion) {
     const timer = this.runtime.core.getSnapshot();
-    if (timer.sessionId !== event.sessionId || timer.status !== "completed")
+
+    if (timer.sessionId !== event.sessionId || timer.status !== "completed") {
       return;
-    event.phase = this.state.phase;
-    event.todoId =
-      event.mode === "focus" ? (this.state.sessionTodo ?? null) : null;
-    this.pending.push({ ...event });
+    }
+
+    const completedAt = Date.now();
+    const recovered = this.state.sessionRecovered || event.recovered === true;
+
+    this.pending.push({
+      sessionId: event.sessionId,
+      mode: event.mode,
+      phase: this.state.phase,
+      status: "completed",
+      durationMs: event.durationMs,
+      elapsedMs: event.durationMs,
+      startedAt: this.state.sessionStartedAt ?? completedAt - event.durationMs,
+      completedAt,
+      todoId: event.mode === "focus" ? (this.state.sessionTodo ?? null) : null,
+      recovered,
+    });
+
     this.state.sessionTodo = null;
+    this.state.sessionStartedAt = undefined;
+    this.state.sessionRecovered = false;
     this.state.override = undefined;
-    if (event.mode === "focus") this.state.completedFocus++;
+
+    if (event.mode === "focus") {
+      this.state.completedFocus++;
+    }
+
     const next =
       event.mode === "break"
         ? "focus"
         : this.state.completedFocus % 4 === 0
           ? "longBreak"
           : "shortBreak";
+
     this.configure(next);
-    if (this.state.flow && !event.recovered) {
+
+    if (this.state.flow && !recovered) {
       this.deadline = performance.now() + 5000;
       this.wallDeadline = Date.now() + 5000;
       this.state.bufferSeconds = 5;
@@ -208,17 +246,65 @@ export class PomodoroController {
       case "start":
         if (status === "idle") {
           this.cancel();
+
           this.state.sessionTodo =
             this.state.phase === "focus" ? this.state.nextTodo : null;
+
+          this.state.sessionStartedAt = Date.now();
+          this.state.sessionRecovered = false;
           this.state.override = undefined;
         }
+
         return this.runtime.dispatch(command);
-      case "reset":
+
+      case "reset": {
+        // Settle the timer before deciding whether this was an interruption.
+        const completion = this.runtime.tick();
+
+        // If it reached zero, natural completion wins over the reset.
+        if (completion) return completion;
+
+        const timer = this.runtime.core.getSnapshot();
+
+        if (
+          timer.sessionId &&
+          (timer.status === "running" ||
+            timer.status === "paused" ||
+            timer.status === "recovery")
+        ) {
+          const completedAt = Date.now();
+          const elapsedMs = Math.max(
+            0,
+            Math.min(timer.durationMs, timer.durationMs - timer.remainingMs),
+          );
+
+          this.pending.push({
+            sessionId: timer.sessionId,
+            mode: timer.mode,
+            phase: this.state.phase,
+            status: "interrupted",
+            durationMs: timer.durationMs,
+            elapsedMs,
+            startedAt: this.state.sessionStartedAt ?? completedAt - elapsedMs,
+            completedAt,
+            todoId:
+              timer.mode === "focus" ? (this.state.sessionTodo ?? null) : null,
+            interruptionReason: this.state.sessionRecovered
+              ? "recovery-reset"
+              : "manual-reset",
+            recovered: this.state.sessionRecovered === true,
+          });
+        }
+
         this.cancel();
         this.state.override = undefined;
         this.state.sessionTodo = null;
-        this.configure(this.state.phase);
+        this.state.sessionStartedAt = undefined;
+        this.state.sessionRecovered = false;
+
+        this.configure(this.state.phase, true);
         return null;
+      }
       case "set-flow":
         this.state.flow = command.enabled;
         if (!command.enabled) this.cancel();

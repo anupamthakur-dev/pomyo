@@ -25,23 +25,7 @@ export function FocusSpacePage() {
         controls={({ toggleProps }) => (
           <FocusSpaceControls toggleProps={toggleProps} />
         )}
-        panel={({ headingId, close }) => (
-          <>
-            {" "}
-            <div className="flex justify-end">
-              {" "}
-              <Button
-                variant={"ghost"}
-                aria-label="close panel"
-                leftIcon={<XIcon size={"1.25rem"} weight="bold" />}
-                onClick={close}
-              >
-                Close
-              </Button>{" "}
-            </div>{" "}
-            <TodoPanel headingId={headingId} />{" "}
-          </>
-        )}
+        panel={({ headingId, close }) => (<TodoPanel headingId={headingId} />)}
       />
       <AnimatePresence>
         {draft && (

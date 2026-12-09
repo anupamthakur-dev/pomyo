@@ -12,8 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "@pomyo/ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useTheme } from "../providers/ThemeProvider";
-import type { THEME } from "../type";
+import { useTheme, type THEME } from "../providers/ThemeProvider";
+
 
 
 

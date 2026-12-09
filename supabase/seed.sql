@@ -1,0 +1,2 @@
+-- Pomyo intentionally has no shared demo data.
+-- User-owned records are created after authentication by the application.

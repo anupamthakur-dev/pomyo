@@ -47,7 +47,7 @@ export default function Navbar({
   openPomyoDial?: () => void;
 }) {
   return (
-    <header className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-8">
+    <header  className="sticky top-0 z-50 flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-8 bg-background/70 backdrop-blur-lg">
       <span className="text-lg font-semibold">Pomyo</span>
 
       <nav aria-label="Main navigation" className="flex items-center gap-1">

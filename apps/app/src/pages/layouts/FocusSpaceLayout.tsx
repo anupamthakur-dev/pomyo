@@ -84,14 +84,16 @@ export function FocusSpaceLayout({
             className="absolute inset-0 z-40 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--pomyo-focus-ring)"
           />
         )}
+        {isPanelOpen && <div className="absolute bottom-2 right-4 text-foreground-muted pointer-events-none select-none" aria-hidden>Click to close</div>}
       </motion.section>
 
       <section
         id={panelId}
         aria-labelledby={headingId}
         hidden={!isPanelOpen}
-        className="min-h-0 flex-1 overflow-y-auto bg-surface p-4 "
+        className="min-h-0 flex-1 overflow-y-auto bg-surface "
       >
+       
         {panel({ headingId, close: closePanel })}
       </section>
     </main>

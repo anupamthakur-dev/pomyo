@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import { TimerClient } from "../engine/timer-client.ts";
 import { INITIAL_SNAPSHOT } from "../engine/types.ts";
 
-const storage = new Map();
-globalThis.localStorage = {
-  getItem: key => storage.get(key) ?? null,
-  setItem: (key, value) => storage.set(key, value),
+const values = new Map();
+const storage = {
+  get length() { return values.size; },
+  key: index => [...values.keys()][index] ?? null,
+  getItem: key => values.get(key) ?? null,
+  setItem: (key, value) => values.set(key, value),
+  removeItem: key => values.delete(key),
 };
 globalThis.document = new EventTarget();
 document.visibilityState = "visible";
@@ -24,17 +27,17 @@ globalThis.Worker = FakeWorker;
 
 test("client bootstraps with validated saved session and persists checkpoints", () => {
   const checkpoint = { version: 2, timer: INITIAL_SNAPSHOT, serverTime: null };
-  storage.set("test", JSON.stringify(checkpoint));
-  const client = new TimerClient({ storageKey: "test", serverTimeUrl: "/api/time" });
+  storage.setItem("test", JSON.stringify(checkpoint));
+  const client = new TimerClient({ storage, storageKey: "test", serverTimeUrl: "/api/time" });
   assert.deepEqual(worker.sent[0].checkpoint, checkpoint);
   assert.equal(worker.sent[0].serverTimeUrl, "/api/time");
   worker.emit({ type: "checkpoint", checkpoint });
-  assert.deepEqual(JSON.parse(storage.get("test")), checkpoint);
+  assert.deepEqual(JSON.parse(storage.getItem("test")), checkpoint);
   client.destroy();
 });
 
 test("client lifecycle sync and cleanup remove listeners", () => {
-  const client = new TimerClient({ storageKey: "lifecycle" });
+  const client = new TimerClient({ storage, storageKey: "lifecycle" });
   window.dispatchEvent(new Event("pageshow"));
   assert.equal(worker.sent.at(-1).type, "sync");
   const count = worker.sent.length;
@@ -45,14 +48,14 @@ test("client lifecycle sync and cleanup remove listeners", () => {
 });
 
 test("client invalid persisted data starts without restore", () => {
-  storage.set("bad", '{"version":2,"timer":{}}');
-  const client = new TimerClient({ storageKey: "bad" });
+  storage.setItem("bad", '{"version":2,"timer":{}}');
+  const client = new TimerClient({ storage, storageKey: "bad" });
   assert.equal(worker.sent[0].checkpoint, undefined);
   client.destroy();
 });
 
 test("worker failure terminates and exposes failed connection", () => {
-  const client = new TimerClient({ storageKey: "fail" });
+  const client = new TimerClient({ storage, storageKey: "fail" });
   worker.onerror({ message: "test failure" });
   assert.equal(client.getSnapshot().connection, "failed");
   assert.equal(worker.terminated, true);

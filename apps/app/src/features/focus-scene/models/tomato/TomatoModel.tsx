@@ -3,12 +3,15 @@ import { useSpring } from "@react-spring/three";
 import { useThree } from "@react-three/fiber";
 import { Box3, Group, Vector3 } from "three";
 import type { TimerModelProps } from "../../FocusModel";
-import { useTomatoStore } from "../../../../store/tomato.store";
-import { INITIAL_Y, SEPERATE_Y } from "../../../../uitls/defaultVal";
-import { secondsToRadians } from "../../../../uitls/helper";
+
+import { useGLTF } from "@react-three/drei";
+import { secondsToRadians } from "../../../../libs/utils";
+
+export const INITIAL_Y: number = 0.657;
+export const SEPERATE_Y: number = 0.825;
 
 function Tomato({ remainingSeconds,openPomyoDial }: TimerModelProps) {
-  const model = useTomatoStore(state => state.model);
+  const {nodes:model} =  useGLTF("/pomodoro.glb");;
   const base = model?.tomato_bottom;
   const dial = model?.tomato_top;
 

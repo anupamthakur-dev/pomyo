@@ -4,16 +4,8 @@ import { WorkspaceLayout } from "./layouts/workspaceLayout";
 import { FocusSpacePage } from "./routes/focus-space/FocusSpacePage";
 import SettingsRoute from "./routes/Settings";
 import Layout from "./routes/Layout";
-
-function OverviewPage(){
-  return<h1>Overview Page</h1>
-}
-function TodosPage(){
-  return<h1>Tosoa Page</h1>
-}
-function AnalyticsPage(){
-  return<h1>Analytics Page</h1>
-}
+import {Overview,Todos,Analytics} from "./routes/workspace"
+import { History } from "./routes/workspace/pages/history/History";
 
 
 export const router = createBrowserRouter([
@@ -28,9 +20,10 @@ export const router = createBrowserRouter([
             path: "workspace",
             Component: WorkspaceLayout, // Workspace-specific layout
             children: [
-              { index: true, Component: OverviewPage },
-              { path: "todos", Component: TodosPage },
-              { path: "analytics", Component: AnalyticsPage },
+              { index: true, Component: Overview },
+              { path: "todos", Component: Todos },
+              { path: "analytics", Component: Analytics },
+              { path: "history", Component: History },
             ],
           },
           {

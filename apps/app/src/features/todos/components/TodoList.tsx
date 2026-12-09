@@ -1,17 +1,44 @@
-import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@pomyo/ui";
-import { usePomyo } from "../../../PomyoProvider";
+import { forwardRef, useImperativeHandle, useOptimistic } from "react";
 import { useTimer } from "../../timer";
-import type { Todo } from "../collection";
 import TodoCard from "./TodoCard";
 import TodoEmpty from "./TodoEmpty";
+import { useTodos } from "../hooks/useTodos";
+import { useTodoDraft } from "../hooks/useTodoDraft";
+import { TodoAddComposer } from "./TodoAddComposer";
+import type { Todo } from "../collection";
+import { formatDate } from "../../../libs/utils";
+import { AnimatePresence, motion } from "motion/react";
 
-export function TodoList() {
-  const { todos, history, chooseTodo } = usePomyo();
-  const items = useSyncExternalStore(todos.subscribe, todos.getSnapshot);
-  // The collection also publishes after history is recorded or changed in another tab.
-  const counts = useMemo(() => history.countsByTodo(), [history, items]);
-  const { timer, pomodoro } = useTimer();
+export type TodosFilter = "All" | "Open" | "Completed";
+export type TodoListRef = {
+  openCreateDraft: () => void;
+};
+
+export const TodoList = forwardRef<
+  TodoListRef,
+  { filter: TodosFilter; draftId?: string }
+>(function ({ filter, draftId }, ref) {
+  const {
+    todos,
+    filterTodoBy,
+    onDoneChange,
+    addOneSession,
+    deleteTodo,
+    deleting,
+    error,
+    getTodoCounts,
+    currentTodoId,
+    nextTodoId,
+  } = useTodos();
+  const {
+    draft,
+    updateDraft,
+    closeDraft,
+    edit,
+    addTodo,
+    error: DraftError,
+  } = useTodoDraft();
+  const { timer } = useTimer();
 
   const focusSessionStatus =
     timer.mode === "focus" &&
@@ -21,204 +48,130 @@ export function TodoList() {
       ? timer.status
       : null;
 
-  const currentTodoId = focusSessionStatus ? pomodoro.sessionTodo : null;
-  const nextTodoId = pomodoro.nextTodo;
-
   const statusLabels = {
     running: "Focusing",
     paused: "Paused",
     recovery: "Awaiting recovery",
   } as const;
 
-  const [draft, setDraft] = useState<{
-    id?: string;
-    title: string;
-    estimate: string;
-  } | null>(null);
-  const [error, setError] = useState("");
-  const [filter, setFilter] = useState<"Open" | "Completed" | "All">("All");
-  const [deleting, setDeleting] = useState<string | null>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      openCreateDraft: () => {
+        if (!draft) edit();
+      },
+    }),
+    [draft, edit],
+  );
+  const filteredItems = filterTodoBy(filter);
+ 
 
-  function filterTodoBy(filter: "Open" | "Completed" | "All"): Todo[] {
-    return items.filter(
-      (item) => filter === "All" || item.done === (filter === "Completed"),
-    );
-  }
+  let groupedByDate = new Map<string, { todos: Todo[] }>();
+  filteredItems.forEach((item) => {
+    const date =
+      filter === "Completed"
+        ? formatDate(item.completion?.completedAt as number)
+        : formatDate(item.createdAt);
 
-  function perform(action: () => void) {
-    try {
-      action();
-      setError("");
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not save your changes.",
-      );
+    if (groupedByDate.has(date)) {
+      const prev = groupedByDate.get(date)?.todos ?? [];
+      groupedByDate.set(date, { todos: [...prev, item] });
+      return;
     }
-  }
-
-  function edit(item?: Todo) {
-    setDraft({
-      id: item?.id,
-      title: item?.title ?? "",
-      estimate: String(item?.estimate ?? 1),
-    });
-    setError("");
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!draft) return;
-    perform(() => {
-      todos.save(draft.title, Number(draft.estimate), draft.id);
-      if (!draft.id && filter === "Completed") setFilter("Open");
-      setDraft(null);
-    });
-  }
-  function addOneSession(item: Todo) {
-  const sessionId = item.targetReachedBy;
-  if (!sessionId) return;
-
-  perform(() => {
-    if (todos.resolveTargetNotice(item.id, sessionId, true)) {
-      chooseTodo(item.id);
-    }
+    groupedByDate.set(date, { todos: [] });
+    groupedByDate.set(date, { todos: [item] });
   });
-}
 
+  const datePrefix =
+    filter === "All" || filter === "Open" ? "added " : "completed ";
 
   return (
     <div className="mx-auto grid w-full  gap-4 px-2 pb-8 ">
-      {error && <p role="alert">{error}</p>}
-      <Tabs defaultValue="All" >
-        <div className="flex justify-between sticky -top-4 left-0 py-2 bg-surface">
-          <TabsList>
-            {(["All", "Open", "Completed"] as const).map((value) => (
-              <TabsTrigger key={value} value={value}>
-                {value}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <Button disabled={!!draft} onClick={() => edit()}>
-            Add todo
-          </Button>
-        </div>
-        {draft && (
-          <form
-            onSubmit={submit}
-            className="grid gap-3 rounded-2xl bg-background p-4 m-2"
-          >
-            <label className="grid gap-1">
-              Todo title
-              <input
-                autoFocus
-                required
-                maxLength={160}
-                className="rounded-lg border p-2"
-                value={draft.title}
-                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-              />
-            </label>
-            <label className="grid gap-1">
-              Estimated focus sessions
-              <input
-                required
-                type="number"
-                min={1}
-                max={99}
-                className="w-20 rounded-lg border p-2"
-                value={draft.estimate}
-                onChange={(e) =>
-                  setDraft({ ...draft, estimate: e.target.value })
-                }
-              />
-            </label>
-            <div>
-              <Button type="submit">
-                {draft.id ? "Save changes" : "Add todo"}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setDraft(null)}
-              >
-                Cancel
-              </Button>
-            </div>
-          </form>
-        )}
-        {(["All", "Open", "Completed"] as const).map((value) => (
-          <TabsContent value={value} key={value}>
-            {filterTodoBy(value).length === 0 && (
-              <TodoEmpty
-                variant={
-                  items.length === 0
-                    ? "firstTodo"
-                    : filter === "Completed"
-                      ? "completed"
-                      : "open"
-                }
-              />
-            )}
-            <ul className="grid gap-2">
-              {filterTodoBy(value).map((item) => {
-                const isCurrent = currentTodoId === item.id;
-                const isQueued = nextTodoId === item.id;
+      {error || (DraftError && <p role="alert">{error ?? DraftError}</p>)}
+      {draft && (
+        <TodoAddComposer
+          draft={draft}
+          onSubmit={addTodo}
+          onClose={closeDraft}
+          onChange={updateDraft}
+        />
+      )}
 
-                const statusLabel =
-                  isCurrent && focusSessionStatus
-                    ? statusLabels[focusSessionStatus]
-                    : isQueued
-                      ? "Up next"
-                      : undefined;
+      {filterTodoBy(filter).length === 0 && (
+        <TodoEmpty
+          variant={
+            todos.length === 0
+              ? "firstTodo"
+              : filter === "Completed"
+                ? "completed"
+                : "open"
+          }
+        />
+      )}
+      <div>
+  <AnimatePresence initial={false}>
+    {Array.from(groupedByDate.entries()).map(([dateKey, value]) => (
+      <motion.div
+        key={dateKey}
+        layout
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+        className="mb-4 space-y-2"
+      >
+        <h3 className="text-xs text-foreground-muted">
+          {datePrefix + dateKey}
+        </h3>
+        <ul className="grid gap-2 pl-4 ml-2 border-l border-border ">
+          <AnimatePresence initial={false}>
+            {value.todos.map((item) => {
+              const isCurrent = currentTodoId === item.id;
+              const isQueued = nextTodoId === item.id;
 
-                return (
-                  <li key={item.id}>
-                    <TodoCard
-                      todo={item}
-                      completedSessions={counts.get(item.id) ?? 0}
-                      statusLabel={statusLabel}
-                     
-                      isCurrent={isCurrent}
-                   
-                      onDoneChange={(done) =>
-                        perform(() => {
-                          todos.setDone(item.id, done);
-                          if (done && isQueued) chooseTodo(null);
-                        })
-                      }
-                      onDelete={() => {
-                        if (!isCurrent) setDeleting(item.id);
-                      }}
-                      onConfirmDelete={() =>
-                        perform(() => {
-                          // Recheck because Flow mode may have started while confirmation was open.
-                          if (isCurrent) {
-                            setDeleting(null);
-                            throw new Error(
-                              "Finish or reset this focus session before deleting its todo.",
-                            );
-                          }
+              const statusLabel =
+                isCurrent && focusSessionStatus
+                  ? statusLabels[focusSessionStatus]
+                  : isQueued
+                    ? "Up next"
+                    : undefined;
 
-                          todos.remove(item.id);
-                          if (isQueued) chooseTodo(null);
-                          if (draft?.id === item.id) setDraft(null);
-                          setDeleting(null);
-                        })
-                      }
-                      confirmingDelete={deleting === item.id}
-                   
-                      onEdit={() => edit(item)}
-                     
-                      onCancelDelete={() => setDeleting(null)}
-                      onAddSession={() => addOneSession(item)}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </TabsContent>
-        ))}
-      </Tabs>
+              return (
+                <motion.li
+                  key={item.id}
+                  layout
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, x: 12 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  <TodoCard
+                    todo={item}
+                    completedSessions={getTodoCounts.get(item.id) ?? 0}
+                    statusLabel={statusLabel}
+                    isCurrent={isCurrent}
+                    onDoneChange={(done) => onDoneChange(item.id, done)}
+                    onDelete={() => deleteTodo.onDelete(item.id)}
+                    onConfirmDelete={() => {
+                      const deletedId = deleting;
+                      const success = deleteTodo.onConfirmDelete();
+                      if (success && draftId === deletedId) closeDraft();
+                    }}
+                    confirmingDelete={deleting === item.id}
+                    onEdit={() => edit(item)}
+                    onCancelDelete={deleteTodo.onCancelDelete}
+                    onAddSession={() => addOneSession(item)}
+                  />
+                </motion.li>
+              );
+            })}
+          </AnimatePresence>
+        </ul>
+      </motion.div>
+    ))}
+  </AnimatePresence>
+</div>
+
     </div>
   );
-}
+});

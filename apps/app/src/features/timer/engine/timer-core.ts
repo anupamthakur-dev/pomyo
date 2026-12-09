@@ -1,4 +1,9 @@
-import { INITIAL_SNAPSHOT, type Completion, type TimerCommand, type TimerSnapshot } from "./types";
+import {
+  INITIAL_SNAPSHOT,
+  type Completion,
+  type TimerCommand,
+  type TimerSnapshot,
+} from "./types";
 
 export interface TimerClock {
   now(): number;
@@ -9,7 +14,7 @@ export interface TimerClock {
 export class TimerCore {
   private state: TimerSnapshot = INITIAL_SNAPSHOT;
   private deadline: number | null = null;
-  private readonly clock:TimerClock;
+  private readonly clock: TimerClock;
 
   constructor(clock: TimerClock) {
     this.clock = clock;
@@ -45,7 +50,9 @@ export class TimerCore {
 
   reconcile(remainingMs: number): Completion | null {
     if (this.state.status !== "recovery") return null;
-    this.update({ remainingMs: Math.max(0, Math.min(this.state.remainingMs, remainingMs)) });
+    this.update({
+      remainingMs: Math.max(0, Math.min(this.state.remainingMs, remainingMs)),
+    });
     if (this.state.remainingMs > 0) {
       this.update({ status: "paused" });
       return null;
@@ -60,18 +67,29 @@ export class TimerCore {
   }
 
   dispatch(command: TimerCommand): Completion | null {
-    if (command.type === "configure" && (!Number.isFinite(command.durationSeconds)
-        || command.durationSeconds <= 0 || command.durationSeconds > 86400)) {
-      throw new RangeError("Duration must be greater than 0 and at most 86400 seconds.");
+    if (
+      command.type === "configure" &&
+      (!Number.isFinite(command.durationSeconds) ||
+        command.durationSeconds <= 0 ||
+        command.durationSeconds > 86400)
+    ) {
+      throw new RangeError(
+        "Duration must be greater than 0 and at most 86400 seconds.",
+      );
     }
     // Settle an expired session before applying a queued user command.
     const completion = this.advance();
 
     switch (command.type) {
       case "configure":
-        if (!Number.isFinite(command.durationSeconds) ||
-            command.durationSeconds <= 0 || command.durationSeconds > 86400) {
-          throw new RangeError("Duration must be greater than 0 and at most 86400 seconds.");
+        if (
+          !Number.isFinite(command.durationSeconds) ||
+          command.durationSeconds <= 0 ||
+          command.durationSeconds > 86400
+        ) {
+          throw new RangeError(
+            "Duration must be greater than 0 and at most 86400 seconds.",
+          );
         }
         this.deadline = null;
         this.update({
@@ -85,7 +103,10 @@ export class TimerCore {
       case "start":
         if (this.state.status !== "idle" || this.state.durationMs <= 0) break;
         this.deadline = this.clock.now() + this.state.remainingMs;
-        this.update({ sessionId: this.clock.createSessionId(), status: "running" });
+        this.update({
+          sessionId: this.clock.createSessionId(),
+          status: "running",
+        });
         break;
       case "pause":
         if (this.state.status !== "running") break;

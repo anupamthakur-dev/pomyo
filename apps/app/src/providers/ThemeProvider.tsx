@@ -7,7 +7,8 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import type { THEME } from "../type";
+
+export type THEME = "light" | "dark" | "system";
 
 type ThemeContextValue = {
   theme: THEME;
