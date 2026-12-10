@@ -223,6 +223,23 @@ export class OutboxRepository {
     });
   }
 
+  async block(userId: string, id: string, reason: string): Promise<boolean> {
+    assertUserId(userId);
+    return runInTransaction(this.database, POMYO_STORES.outbox, "readwrite", async (tx) => {
+      const store = tx.objectStore(POMYO_STORES.outbox);
+      const current = await requestResult(store.get(id)) as OutboxMutation | undefined;
+      if (!current || current.userId !== userId) return false;
+      const next: OutboxMutation = {
+        ...current,
+        status: "blocked",
+        leaseUntil: null,
+        lastError: reason,
+      };
+      await requestResult(store.put(next));
+      return true;
+    });
+  }
+
   async retry(userId: string, id: string, retry: RetryMutationInput): Promise<boolean> {
     assertUserId(userId);
     return runInTransaction(this.database, POMYO_STORES.outbox, "readwrite", async (tx) => {

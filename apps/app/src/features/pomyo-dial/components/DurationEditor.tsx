@@ -7,8 +7,6 @@ import { motion } from "motion/react";
 import "./editor.css";
 import { labels, type Draft, type Target } from "../type";
 
-
-
 export function DurationEditor({
   draft,
   change,
@@ -22,8 +20,6 @@ export function DurationEditor({
   const { settings, setOnce } = usePomyo();
   const client = useTimerClient();
   const [error, setError] = useState("");
-
-  
 
   const state = useTimer();
   const idle = state.connection === "ready" && state.timer.status === "idle";
@@ -71,10 +67,10 @@ export function DurationEditor({
   }
 
   useEffect(() => {
-    console.log("opened") 
+    console.log("opened");
     const node = dialog.current!;
     node.showModal();
-    
+
     return () => node.close();
   }, []);
 
@@ -123,7 +119,7 @@ export function DurationEditor({
                     onChange={() => choose(target)}
                   /> */}
                   <Radio
-                   name="duration-target"
+                    name="duration-target"
                     checked={draft.target === target}
                     disabled={target === "session" && !idle}
                     onChange={() => choose(target)}
@@ -157,20 +153,37 @@ export function DurationEditor({
           Cancel
         </Button>
         <div className="space-x-2">
-        <Button variant={"ghost"} onClick={()=>change({...draft,seconds:settings.getSnapshot().timer.durations[draft.target==="session"?state.pomodoro.phase:draft.target]})} >Reset to default</Button>
-        <Button
-          disabled={
-            !draft.seconds ||
-            (draft.target === "session" &&
-              (!idle || state.pomodoro.phase !== draft.phase))
-          }
-          onClick={save}
-          title={draft.target === "session"
-            ? "Set for this session"
-            : "Save " + labels[draft.target].toLowerCase() + " default"}
-        >
-          Set time
-        </Button>
+          <Button
+            variant={"ghost"}
+            onClick={() =>
+              change({
+                ...draft,
+                seconds:
+                  settings.getSnapshot().timer.durations[
+                    draft.target === "session"
+                      ? state.pomodoro.phase
+                      : draft.target
+                  ],
+              })
+            }
+          >
+            Reset to default
+          </Button>
+          <Button
+            disabled={
+              !draft.seconds ||
+              (draft.target === "session" &&
+                (!idle || state.pomodoro.phase !== draft.phase))
+            }
+            onClick={save}
+            title={
+              draft.target === "session"
+                ? "Set for this session"
+                : "Save " + labels[draft.target].toLowerCase() + " default"
+            }
+          >
+            Set time
+          </Button>
         </div>
       </div>
     </motion.dialog>

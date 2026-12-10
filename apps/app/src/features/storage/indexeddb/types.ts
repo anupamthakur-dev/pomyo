@@ -6,6 +6,8 @@ import type { TimerCheckpoint } from "../../timer/engine/checkpoint";
 export interface UserTodoRecord extends Todo {
   readonly userId: string;
   readonly updatedAt: number;
+  /** Last server version observed for compare-and-swap writes. */
+  readonly syncVersion?: number;
 }
 
 export interface UserSessionRecord extends SessionRecord {
@@ -16,6 +18,8 @@ export interface UserPreferencesRecord {
   readonly userId: string;
   readonly preferences: Preferences;
   readonly updatedAt: number;
+  /** Last server version observed for compare-and-swap writes. */
+  readonly syncVersion?: number;
 }
 
 /** Device-local checkpoint, scoped to the signed-in account on this browser. */
@@ -28,7 +32,7 @@ export interface UserTimerCheckpointRecord {
 
 export type OutboxEntity = "todo" | "session" | "preferences";
 export type OutboxOperation = "upsert" | "delete";
-export type OutboxStatus = "pending" | "processing";
+export type OutboxStatus = "pending" | "processing" | "blocked";
 
 /** A durable mutation waiting to be delivered to the cloud sync layer. */
 export interface OutboxMutation {

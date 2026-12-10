@@ -22,7 +22,7 @@ export class AuthenticatedTodoCollection {
   }
 
   hydrate(records: UserTodoRecord[]) {
-    this.items = sortTodos(records.map(({ userId: _userId, updatedAt: _updatedAt, ...todo }) => todo));
+    this.items = sortTodos(records.map(({ userId: _userId, updatedAt: _updatedAt, syncVersion: _syncVersion, ...todo }) => todo));
     this.emit();
   }
   getSnapshot = () => this.items;

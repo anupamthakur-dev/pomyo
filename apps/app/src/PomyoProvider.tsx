@@ -16,6 +16,7 @@ import type { SessionRecord } from "./features/timer/engine/types";
 import type { Preferences } from "./features/settings";
 import { useAuth } from "./features/auth";
 import { TodoCompletionToast } from "./features/todos/components/TodoCompletionToast";
+import { PomyoSyncEngine, type SyncSnapshot } from "./features/sync";
 
 interface PomyoServices {
   settings: {
@@ -47,6 +48,11 @@ interface PomyoServices {
   sound: { mute: () => void; play: (settings: Preferences["sound"]) => void; close: () => void };
   chooseTodo: (id: string | null) => void;
   setOnce: (seconds: number) => void;
+  sync: {
+    getSnapshot: () => SyncSnapshot;
+    subscribe: (listener: () => void) => () => void;
+    syncNow: () => Promise<SyncSnapshot>;
+  } | null;
   dispose: () => void;
 }
 
@@ -67,23 +73,32 @@ export function PomyoProvider({ children }: { children: ReactNode }) {
     let instance: PomyoServices | null = null;
 
     if (!user) {
-      instance = connectPomyo(timer, createGuestSessionStorage(window.sessionStorage));
+      instance = {
+        ...connectPomyo(timer, createGuestSessionStorage(window.sessionStorage)),
+        sync: null,
+      };
       setServices(instance);
     } else {
       void (async () => {
         let persistence: Awaited<ReturnType<typeof createAuthenticatedPersistence>> | null = null;
+        let sync: PomyoSyncEngine | null = null;
         try {
           persistence = await createAuthenticatedPersistence(user.id);
+          sync = new PomyoSyncEngine(persistence);
+          // Hydrate the local account cache first. Cloud synchronization starts
+          // after services mount so an offline or slow network never blocks Pomyo.
           const snapshot = await persistence.load();
           if (cancelled) {
+            sync.dispose();
             persistence.close();
             return;
           }
           // The authenticated TimerProvider bootstraps only this user's checkpoint.
           // Pending sessions in that checkpoint therefore belong to this account.
-          instance = connectAuthenticatedPomyo(timer, persistence, snapshot);
+          instance = connectAuthenticatedPomyo(timer, persistence, snapshot, sync);
           setServices(instance);
         } catch (error) {
+          sync?.dispose();
           persistence?.close();
           if (!cancelled) {
             console.error("Could not initialize authenticated Pomyo storage.", error);
