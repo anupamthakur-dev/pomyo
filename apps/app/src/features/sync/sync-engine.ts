@@ -102,6 +102,21 @@ function toSafeNumber(value: number | string, field: string): number {
   return result;
 }
 
+/**
+ * PostgreSQL stores session millisecond values as bigint. Timer calculations
+ * may retain fractional milliseconds, so normalize only at the cloud boundary.
+ */
+function toDatabaseMilliseconds(value: number, field: string): number {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error(`The local ${field} value is invalid.`);
+  }
+  const result = Math.round(value);
+  if (!Number.isSafeInteger(result)) {
+    throw new Error(`The local ${field} value exceeds the safe integer range.`);
+  }
+  return result;
+}
+
 function toPositiveVersion(value: number | string | null): number {
   const result = Number(value);
   if (!Number.isSafeInteger(result) || result < 1) {
@@ -214,14 +229,20 @@ function preferencesToRpcRecord(preferences: Preferences) {
 }
 
 function sessionToRow(session: UserSessionRecord, todoId: string | null) {
+  const durationMs = toDatabaseMilliseconds(session.durationMs, "session duration");
+  const elapsedMs = Math.min(
+    toDatabaseMilliseconds(session.elapsedMs, "session elapsed time"),
+    durationMs,
+  );
+
   return {
     user_id: session.userId,
     session_id: session.sessionId,
     mode: session.mode,
     phase: session.phase,
     status: session.status,
-    duration_ms: session.durationMs,
-    elapsed_ms: session.elapsedMs,
+    duration_ms: durationMs,
+    elapsed_ms: elapsedMs,
     started_at: toIso(session.startedAt),
     ended_at: toIso(session.completedAt),
     todo_id: todoId,
