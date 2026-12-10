@@ -152,9 +152,9 @@ export const TodoList = forwardRef<
                     isCurrent={isCurrent}
                     onDoneChange={(done) => onDoneChange(item.id, done)}
                     onDelete={() => deleteTodo.onDelete(item.id)}
-                    onConfirmDelete={() => {
+                    onConfirmDelete={async() => {
                       const deletedId = deleting;
-                      const success = deleteTodo.onConfirmDelete();
+                      const success = await deleteTodo.onConfirmDelete();
                       if (success && draftId === deletedId) closeDraft();
                     }}
                     confirmingDelete={deleting === item.id}

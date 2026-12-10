@@ -6,9 +6,11 @@ import {
 import { motion } from "motion/react";
 import { usePomyo } from "../../../../../../PomyoProvider";
 import { formatFocusTime } from "../../../../../../libs/utils";
+import { useSyncExternalStore } from "react";
 
 export function TotalFocusTime() {
   const { history } = usePomyo();
+  useSyncExternalStore(history.subscribe, history.getSnapshot);
 
   const allFocusHistory = history
     .getAll()
@@ -44,6 +46,7 @@ export function TotalFocusTime() {
 
 export function TotalSessions() {
   const { history } = usePomyo();
+  useSyncExternalStore(history.subscribe, history.getSnapshot);
 
   const allFocusHistory = history
     .getAll()

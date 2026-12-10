@@ -20,13 +20,14 @@ export default function History() {
     todos.getSnapshot
   );
 
+  const sessionRecords = useSyncExternalStore(history.subscribe, history.getSnapshot);
   const completedTodos = todoSnapshot.filter((todo) => todo.completion);
 
 
 
   const counts = useMemo(
     () => history.countsByTodo(),
-    [history, todoSnapshot]
+    [history, sessionRecords]
   );
 
   const visibleTodos = completedTodos.slice(0, 5);

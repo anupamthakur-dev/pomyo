@@ -118,13 +118,9 @@ export default function Navbar({
 function MobileMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  
 
-  const closeMenu = () => {
-    setIsOpen(false);
-    triggerRef.current?.focus();
-  };
-
+  
   useEffect(() => {
     if (!isOpen) return;
 
@@ -193,56 +189,6 @@ function MobileMenu() {
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-    // <div
-    //   ref={menuRef}
-    //   className="relative md:hidden"
-    //   onKeyDown={(event) => {
-    //     if (event.key === "Escape" && isOpen) {
-    //       event.stopPropagation();
-    //       setIsOpen(false);
-    //       triggerRef.current?.focus();
-    //     }
-    //   }}
-    // >
-    //   <button
-    //     ref={triggerRef}
-    //     type="button"
-    //     aria-label="More options"
-    //     aria-expanded={isOpen}
-    //     aria-controls="mobile-options"
-    //     onClick={() => setIsOpen((open) => !open)}
-    //     className="flex size-11 items-center justify-center text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--pomyo-focus-ring)"
-    //   >
-    //     <TextAlignRightIcon size={24} weight="bold" aria-hidden="true" />
-    //   </button>
-
-    //   <div
-    //     id="mobile-options"
-    //     hidden={!isOpen}
-    //     className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-panel border border-border bg-surface p-2 shadow-md space-y-2"
-    //   >
-    //     {quickSettings ??
-    //       utilityNavItems.map(({ to, label, Icon }) => (
-    //         <NavAnchor
-    //           key={to}
-    //           as={NavLink}
-    //           to={to}
-    //           icon={<Icon size={20} weight="fill" />}
-    //           className="w-full justify-start hover:bg-surface-muted rounded-lg p-2"
-    //           onClick={closeMenu}
-    //         >
-    //           {label}
-    //         </NavAnchor>
-    //       ))}
-
-    //     <div className="px-2">
-    //       <span className="text-xs text-foreground-muted">Theme</span>
-    //       <div className="mt-1 flex min-h-11 items-center justify-between gap-3">
-    //         <ThemeSegmentedControl />
-    //       </div>
-    //     </div>
-    //   </div>
-    // </div>
   );
 }
 

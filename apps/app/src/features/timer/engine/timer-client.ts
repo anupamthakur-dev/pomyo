@@ -23,18 +23,31 @@ export class TimerClient {
   private completionListeners = new Set<(event: Completion) => void>();
 
   private storageKey: string;
-  private storage: KeyValueStorage;
+  private storage: KeyValueStorage | undefined;
+  private persistCheckpoint: ((checkpoint: TimerCheckpoint) => Promise<void>) | undefined;
+  private checkpointWriteQueue: Promise<void> = Promise.resolve();
   private cleanupLifecycle: () => void = () => {};
 
-  constructor(options: { storage: KeyValueStorage; storageKey?: string; serverTimeUrl?: string }) {
+  constructor(options: {
+    storage?: KeyValueStorage;
+    storageKey?: string;
+    serverTimeUrl?: string;
+    initialCheckpoint?: TimerCheckpoint | null;
+    persistCheckpoint?: (checkpoint: TimerCheckpoint) => Promise<void>;
+  }) {
     this.storage = options.storage;
+    this.persistCheckpoint = options.persistCheckpoint;
     this.storageKey = options.storageKey ?? "pomyo.timer.v2";
     let checkpoint: TimerCheckpoint | undefined;
-    try {
-      const saved: unknown = JSON.parse(this.storage.getItem(this.storageKey) ?? "null");
-      if (isCheckpoint(saved)) checkpoint = saved;
-    } catch {
-      // Start a new timer if storage is unavailable or invalid.
+    if (Object.prototype.hasOwnProperty.call(options, "initialCheckpoint")) {
+      if (isCheckpoint(options.initialCheckpoint)) checkpoint = options.initialCheckpoint;
+    } else if (this.storage) {
+      try {
+        const saved: unknown = JSON.parse(this.storage.getItem(this.storageKey) ?? "null");
+        if (isCheckpoint(saved)) checkpoint = saved;
+      } catch {
+        // Start a new timer if storage is unavailable or invalid.
+      }
     }
     try {
       this.worker = new Worker(new URL("./timer.worker.ts", import.meta.url), { type: "module" });
@@ -83,6 +96,11 @@ export class TimerClient {
     this.worker.postMessage(command);
   };
 
+  /** Wait for all queued asynchronous checkpoint writes to settle. */
+  flushCheckpoints(): Promise<void> {
+    return this.checkpointWriteQueue;
+  }
+
   destroy(): void {
     this.cleanupLifecycle();
     this.worker?.terminate();
@@ -94,16 +112,37 @@ export class TimerClient {
 
   private handleMessage = ({ data }: MessageEvent<WorkerEvent | { type: "checkpoint"; checkpoint: TimerCheckpoint }>): void => {
     switch (data.type) {
-      case "checkpoint":
-        try {
-          this.storage.setItem(this.storageKey, JSON.stringify(data.checkpoint));
-          if (data.checkpoint.pending?.length || this.state.pending?.length) {
-            this.publish({ ...this.state, pending: data.checkpoint.pending ?? [] });
+      case "checkpoint": {
+        if (data.checkpoint.pending?.length || this.state.pending?.length) {
+          this.publish({ ...this.state, pending: data.checkpoint.pending ?? [] });
+        }
+        if (this.storage) {
+          try {
+            this.storage.setItem(this.storageKey, JSON.stringify(data.checkpoint));
+          } catch {
+            this.publish({ ...this.state, error: "Session recovery could not be saved on this device." });
           }
-        } catch {
-          this.publish({ ...this.state, error: "Session recovery could not be saved on this device." });
+        }
+        if (this.persistCheckpoint) {
+          const checkpoint = data.checkpoint;
+          this.checkpointWriteQueue = this.checkpointWriteQueue
+            .then(() => this.persistCheckpoint?.(checkpoint))
+            .then(() => {
+              if (this.state.error?.startsWith("Session recovery could not be saved")) {
+                this.publish({ ...this.state, error: null });
+              }
+            })
+            .catch((error: unknown) => {
+              this.publish({
+                ...this.state,
+                error: error instanceof Error
+                  ? `Session recovery could not be saved: ${error.message}`
+                  : "Session recovery could not be saved on this device.",
+              });
+            });
         }
         break;
+      }
       case "ready":
         this.publish({ ...this.state, connection: "ready" });
         break;

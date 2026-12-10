@@ -27,3 +27,17 @@ export type {
   UserTimerCheckpointRecord,
   UserTodoRecord,
 } from "./types";
+export {
+  AuthenticatedPersistence,
+  createAuthenticatedPersistence,
+} from "./authenticated-persistence";
+export type {
+  AuthenticatedPersistenceOptions,
+  AuthenticatedPomyoSnapshot,
+} from "./authenticated-persistence";
+export {
+  AuthenticatedSettings,
+  AuthenticatedSessionHistory,
+  AuthenticatedTodoCollection,
+  createAuthenticatedServices,
+} from "./authenticated-services";

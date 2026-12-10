@@ -10,6 +10,7 @@ export default function TodoIndicator({ toggleProps }: Props) {
   const { todos, history } = usePomyo();
   const { timer, pomodoro } = useTimer();
   const items = useSyncExternalStore(todos.subscribe, todos.getSnapshot);
+  const sessionRecords = useSyncExternalStore(history.subscribe, history.getSnapshot);
   const descriptionId = useId();
 
   const inFocusSession =
@@ -22,12 +23,10 @@ export default function TodoIndicator({ toggleProps }: Props) {
   const todoId = inFocusSession ? pomodoro.sessionTodo : pomodoro.nextTodo;
   const todo = items.find((item) => item.id === todoId);
 
-  // The collection publishes a fresh snapshot when session history changes.
-  // This avoids reading localStorage on every timer tick.
   const completedSessions = useMemo(() => {
     if (!todoId) return 0;
     return history.forTodo(todoId).length;
-  }, [history, items, todoId]);
+  }, [history, sessionRecords, todoId]);
 
   const buttonClass =
     "mx-auto flex min-h-11 max-w-full flex-col items-start gap-1 rounded-lg " +

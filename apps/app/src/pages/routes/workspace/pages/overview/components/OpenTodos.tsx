@@ -6,6 +6,7 @@ import {
 
   CardFooter,
   Checkbox,
+  toast,
 
   TextLink,
 } from "@pomyo/ui";
@@ -23,7 +24,8 @@ import { ArrowUpRightIcon } from "@phosphor-icons/react";
 export default function OpenTodos() {
   const { pomodoro } = useTimer();
   const { todos, chooseTodo, history } = usePomyo();
-  const counts = useMemo(() => history.countsByTodo(), [history]);
+  const sessionRecords = useSyncExternalStore(history.subscribe, history.getSnapshot);
+  const counts = useMemo(() => history.countsByTodo(), [history, sessionRecords]);
   const items = useSyncExternalStore(todos.subscribe, todos.getSnapshot);
 
   const openTodos = items.filter((todo) => !todo.completion);
@@ -39,24 +41,27 @@ const handleDone = (
   isQueued: boolean,
 ) => {
   if (!done) {
-    todos.reopen(todo.id);
+    void Promise.resolve(todos.reopen(todo.id)).catch(() => {
+      toast.error("Couldn’t update the todo. Try again.");
+    });
     return;
   }
 if (completingIds.has(todo.id)) return;
   setCompletingIds((prev) => new Set(prev).add(todo.id));
 
-  setTimeout(() => {
-    const completed = todos.completeManually(todo.id);
-
-    if (completed && isQueued) {
-      chooseTodo(null);
+  setTimeout(async () => {
+    try {
+      const completed = await todos.completeManually(todo.id);
+      if (completed && isQueued) chooseTodo(null);
+    } catch {
+      toast.error("Couldn’t save the todo. Try again.");
+    } finally {
+      setCompletingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(todo.id);
+        return next;
+      });
     }
-
-    setCompletingIds((prev) => {
-      const next = new Set(prev);
-      next.delete(todo.id);
-      return next;
-    });
   }, 350);
 };
 

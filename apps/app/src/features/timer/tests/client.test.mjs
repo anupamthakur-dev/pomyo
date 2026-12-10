@@ -62,3 +62,34 @@ test("worker failure terminates and exposes failed connection", () => {
   assert.throws(() => client.send({ type: "start" }));
   client.destroy();
 });
+
+test("client bootstraps from an explicit checkpoint and queues async persistence", async () => {
+  const checkpoint = { version: 2, timer: INITIAL_SNAPSHOT, serverTime: null };
+  const persisted = [];
+  const client = new TimerClient({
+    initialCheckpoint: checkpoint,
+    persistCheckpoint: async value => { persisted.push(value); },
+  });
+  assert.deepEqual(worker.sent[0].checkpoint, checkpoint);
+
+  const nextCheckpoint = {
+    ...checkpoint,
+    timer: { ...INITIAL_SNAPSHOT, status: "paused", sessionId: "account-session" },
+  };
+  worker.emit({ type: "checkpoint", checkpoint: nextCheckpoint });
+  await client.flushCheckpoints();
+  assert.deepEqual(persisted, [nextCheckpoint]);
+  client.destroy();
+});
+
+test("an explicit null checkpoint does not fall back to guest storage", () => {
+  const checkpoint = { version: 2, timer: INITIAL_SNAPSHOT, serverTime: null };
+  storage.setItem("guest-checkpoint", JSON.stringify(checkpoint));
+  const client = new TimerClient({
+    storage,
+    storageKey: "guest-checkpoint",
+    initialCheckpoint: null,
+  });
+  assert.equal(worker.sent[0].checkpoint, undefined);
+  client.destroy();
+});

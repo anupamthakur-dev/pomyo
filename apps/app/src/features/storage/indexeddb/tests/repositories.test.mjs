@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  AuthenticatedPersistence,
   CheckpointRepository,
   OutboxRepository,
   PreferencesRepository,
@@ -124,6 +125,47 @@ test("preferences and timer checkpoints are account-scoped", async () => {
     assert.equal(await checkpoints.get("user-b"), undefined);
     assert.equal(await checkpoints.delete("user-a"), undefined);
     assert.equal(await checkpoints.get("user-a"), undefined);
+  } finally {
+    await close();
+  }
+});
+
+
+test("authenticated persistence reads and writes only its account checkpoint", async () => {
+  const { database, close } = await createDatabase();
+  try {
+    const checkpointA = {
+      version: 2,
+      timer: {
+        sessionId: "session-a",
+        mode: "focus",
+        status: "paused",
+        durationMs: 1_500_000,
+        remainingMs: 900_000,
+        remainingSeconds: 900,
+      },
+      serverTime: null,
+    };
+    const checkpointB = {
+      ...checkpointA,
+      timer: { ...checkpointA.timer, sessionId: "session-b" },
+    };
+    const accountA = new AuthenticatedPersistence(database, "user-a");
+    const accountB = new AuthenticatedPersistence(database, "user-b");
+
+    await accountA.putTimerCheckpoint(checkpointA, "active-timer:tab-a");
+    await accountB.putTimerCheckpoint(checkpointB, "active-timer:tab-b");
+
+    assert.equal(
+      (await accountA.getTimerCheckpoint("active-timer:tab-a")).checkpoint.timer.sessionId,
+      "session-a",
+    );
+    assert.equal(
+      (await accountB.getTimerCheckpoint("active-timer:tab-b")).checkpoint.timer.sessionId,
+      "session-b",
+    );
+    assert.equal(await accountA.getTimerCheckpoint("active-timer:tab-b"), undefined);
+    assert.equal(await accountB.getTimerCheckpoint("active-timer:tab-a"), undefined);
   } finally {
     await close();
   }

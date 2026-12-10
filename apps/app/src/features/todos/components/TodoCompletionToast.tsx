@@ -20,10 +20,9 @@ export function TodoCompletionToast() {
     const toastId = `todo-target-${sessionId}`;
     const completed = history.forTodo(todoId).length;
 
-    function resolve(extend: boolean) {
+    async function resolve(extend: boolean) {
       try {
-        const changed = todos.resolveTargetNotice(todoId, sessionId, extend);
-
+        const changed = await todos.resolveTargetNotice(todoId, sessionId, extend);
         if (changed && extend) chooseTodo(todoId);
       } catch {
         toast.error("Couldn’t save your change. Try again from the todo list.");
@@ -36,10 +35,10 @@ export function TodoCompletionToast() {
       duration: 10_000,
       action:
         estimate < 99
-          ? { label: "Add 1 session", onClick: () => resolve(true) }
+          ? { label: "Add 1 session", onClick: () => { void resolve(true); } }
           : undefined,
-      onDismiss: () => resolve(false),
-      onAutoClose: () => resolve(false),
+      onDismiss: () => { void resolve(false); },
+      onAutoClose: () => { void resolve(false); },
     });
 
     return () => {

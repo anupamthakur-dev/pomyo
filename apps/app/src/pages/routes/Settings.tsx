@@ -50,7 +50,7 @@ export default function SettingsRoute() {
     setError("");
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const current = settings.getSnapshot();
     const durations = { ...current.timer.durations };
@@ -67,7 +67,7 @@ export default function SettingsRoute() {
       durations[phase] = seconds;
     }
     try {
-      settings.save({
+      await settings.save({
         timer: { durations, flow: edits.flow ?? current.timer.flow },
         sound: { ...current.sound, ...edits.sound },
       });

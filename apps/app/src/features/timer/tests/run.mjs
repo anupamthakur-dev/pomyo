@@ -15,7 +15,7 @@ try {
     await writeFile(filePath, text.replace(/from "(\.\/[^".]+)"/g, 'from "$1.ts"'));
   }
   const result = spawnSync(process.execPath, [
-    "--experimental-transform-types", "--test", join(temp, "tests/pomodoro.test.mjs"), join(temp, "tests/core.test.mjs"), join(temp, "tests/clock.test.mjs"), join(temp, "tests/client.test.mjs"),
+    "--test", join(temp, "tests/pomodoro.test.mjs"), join(temp, "tests/core.test.mjs"), join(temp, "tests/clock.test.mjs"), join(temp, "tests/client.test.mjs"),
   ], { stdio: "inherit" });
   process.exitCode = result.status ?? 1;
 } finally {

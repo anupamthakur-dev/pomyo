@@ -38,7 +38,7 @@ export function DurationEditor({
   }
   const minutes = Math.floor(draft.seconds / 60);
   const seconds = draft.seconds % 60;
-  function save() {
+  async function save() {
     try {
       if (draft.target === "session") {
         const current = client.getSnapshot();
@@ -53,7 +53,7 @@ export function DurationEditor({
         setOnce(draft.seconds);
       } else {
         const prefs = settings.getSnapshot();
-        settings.save({
+        await settings.save({
           ...prefs,
           timer: {
             ...prefs.timer,
